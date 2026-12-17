@@ -27,9 +27,13 @@ if (!fs.existsSync(cfgPath)) {
     tools: "preset.default"
   }, null, 2));
   try {
-    const acl = new (require("child_process").spawnSync)("powershell", ["-NoProfile","-Command",
-      `$a=Get-Acl '${cfgPath}'; $a.SetAccessRuleProtection($true,$false); $a.Access.Clear(); $a.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule([System.Security.Principal.WindowsIdentity]::GetCurrent().Name,'FullControl','Allow'))); Set-Acl '${cfgPath}' $a`
-    ]);
+    if (process.platform === "win32") {
+      new (require("child_process").spawnSync)("powershell", ["-NoProfile","-Command",
+        `$a=Get-Acl '${cfgPath}'; $a.SetAccessRuleProtection($true,$false); $a.Access.Clear(); $a.AddAccessRule((New-Object Security.AccessControl.FileSystemAccessRule([System.Security.Principal.WindowsIdentity]::GetCurrent().Name,'FullControl','Allow'))); Set-Acl '${cfgPath}' $a`
+      ]);
+    } else {
+      fs.chmodSync(cfgPath, 0o600); // 类 Unix：仅属主可读写，保护凭证
+    }
   } catch (e) {}
 }
 
@@ -82,7 +86,7 @@ fs.writeFileSync(path.join(dir, "README.md"),
 7. 在 Codex 里新建对话，项目/目录选到本文件夹 → 即可对话调用
 
 自检命令（在本目录执行）：
-\`\`\`powershell
+\`\`\`bash
 node "${CLI}" mcp --config "${cfgPath}"
 \`\`\`
 看到 stdio 服务静默挂住不报错 = 启动正常（Ctrl+C 退出）。

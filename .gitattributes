@@ -11,3 +11,7 @@
 *.jpg   binary
 *.ico   binary
 *.woff2 binary
+
+# 类 Unix 启动脚本必须保持 LF（否则 shebang 带 \r 无法执行）
+*.sh        text eol=lf
+*.command   text eol=lf

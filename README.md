@@ -38,21 +38,26 @@ cowork/
 └── admin/                桌面管理台（亮色 Web UI + 本地服务）
     ├── server.js         后端 API + 进程管理（零外部依赖）
     ├── index.html/app.js/styles.css   界面
-    ├── launcher.js       桌面窗口启动（Edge 应用模式）
-    ├── FeishuBotConsole.vbs  ★ 双击启动
-    └── start-console.cmd
+    ├── launcher.js       桌面窗口启动（跨平台 Edge/Chrome/Chromium，无则退默认浏览器）
+    ├── FeishuBotConsole.vbs / start-console.cmd   ★ Windows 双击
+    ├── start-console.command  ★ macOS 双击
+    └── start-console.sh       ★ Linux
 ```
 
 ## 安装
-需要 Node.js ≥ 20。安装依赖（飞书 SDK）：
-```powershell
+需要 Node.js ≥ 20（Windows / macOS / Linux 均可）。安装依赖（飞书 SDK）：
+```bash
 cd _runtime && npm install
 ```
-（admin 的 package.json 含 electron 可选依赖，桌面窗口默认用 Edge 应用模式，无需 electron 也能跑。）
+（admin 的 package.json 含 electron 可选依赖，桌面窗口默认用系统浏览器的 Edge/Chrome 应用模式，无需 electron 也能跑。）
 
 ## 启动管理台
-双击 `admin\FeishuBotConsole.vbs`，或命令行 `node admin\launcher.js`。
-浏览器会打开独立应用窗口（http://127.0.0.1:8787）。
+- **Windows**：双击 `admin/FeishuBotConsole.vbs`（或 `admin/start-console.cmd`）
+- **macOS**：双击 `admin/start-console.command`
+- **Linux**：`sh admin/start-console.sh`
+- **通用命令行**：`node admin/launcher.js`
+
+自动确保后端在线，并用系统浏览器打开独立应用窗口（http://127.0.0.1:8787；未装 Edge/Chrome 时自动退回默认浏览器标签页）。
 
 ## 添加数字员工
 1. 飞书开放平台建「企业自建应用」→ 加机器人能力 → 开权限(im:message/im:chat) → 事件订阅选「长连接」并订阅 `im.message.receive_v1` → 发布版本。

@@ -61,7 +61,7 @@ function startBot(name) {
     else if (fs.existsSync(cfgToml)) { fs.unlinkSync(cfgToml); }
     fs.writeFileSync(path.join(codexDir, "AGENTS.md"), buildAgentsMd(name, cfg));
   } catch (e) { console.error("inject config:", e.message); }
-  const child = spawn(NODE, [BRIDGE, cfgPath], { cwd: ROOT, windowsHide: true });
+  const child = spawn(NODE, [BRIDGE, cfgPath], { cwd: ROOT, detached: process.platform !== "win32", windowsHide: true });
   const rec = { child, pid: child.pid, status: "running", log: [], startedAt: Date.now() };
   procs[name] = rec;
   const push = d => { const s = d.toString(); rec.log.push(s); if (rec.log.length > 500) rec.log.shift(); try { fs.appendFileSync(logFile, s); } catch {} };
@@ -70,7 +70,7 @@ function startBot(name) {
   try { const c = readCfg(name) || {}; c.autoStart = true; writeCfg(name, c); } catch {}
   return { ok: true, pid: child.pid };
 }
-function stopBot(name) { const r = procs[name]; if (!r || r.status !== "running") return { ok: false, msg: "未在运行" }; try { spawn("taskkill", ["/F", "/T", "/PID", String(r.pid)], { windowsHide: true }); } catch {} r.status = "stopped"; return { ok: true }; }
+function stopBot(name) { const r = procs[name]; if (!r || r.status !== "running") return { ok: false, msg: "未在运行" }; engine.killTree(r.pid); r.status = "stopped"; return { ok: true }; }
 
 function json(res, code, obj) { res.writeHead(code, { "Content-Type": "application/json; charset=utf-8" }); res.end(JSON.stringify(obj)); }
 function readBody(req) { return new Promise(r => { let b = ""; req.on("data", c => b += c); req.on("end", () => { try { r(b ? JSON.parse(b) : {}); } catch { r({}); } }); }); }

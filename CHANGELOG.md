@@ -17,6 +17,10 @@
 ### Fixed
 - `lib/engine.js`：Codex 可执行路径改为跨平台解析（优先 `npm root -g`，兼容 nvm/volta；再退回各平台常见位置），修复 macOS/Linux 因 `process.env.APPDATA` 未定义导致启动即崩。
 - `bridge.cjs`：配置文件不存在 / JSON 非法时给出友好错误并以 1 退出，不再抛原始崩栈。
+- 全仓跨平台化：新增 `engine.killTree()` 统一进程树终止（Win `taskkill /T`，类 Unix 进程组 SIGKILL），替换 `engine.js`/`server.js` 中硬编码的 `taskkill`；子进程以 `detached` 启动以便可靠杀树。
+- `admin/launcher.js`：去除硬编码 Windows Edge 路径，改为跨平台探测 Edge/Chrome/Chromium，缺失时退回系统默认浏览器（`open`/`xdg-open`/`start`）。
+- `gen-bot.cjs`：凭证文件权限改为按平台处理（Win 用 PowerShell ACL，类 Unix 用 `chmod 600`）。
+- 新增 macOS/Linux 启动器 `admin/start-console.command` / `admin/start-console.sh`；`.gitattributes` 对其强制 LF；README 安装/启动章节改为跨平台说明。
 
 <!-- 发版时把 Unreleased 内容归入具体版本号，例如：
 ## [1.0.0] - YYYY-MM-DD
