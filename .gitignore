@@ -17,3 +17,9 @@ admin/_archive/
 
 # 调试脚本
 *.ps1
+
+# 前端构建产物 / 依赖 / 浏览器配置缓存（重构后新增）
+web/dist/
+web/node_modules/
+server/node_modules/
+.cowork-profile/

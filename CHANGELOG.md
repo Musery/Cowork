@@ -6,6 +6,9 @@
 ## [Unreleased]
 
 ### Added
+- 管理台整体重构为 **React + TypeScript + Vite + Ant Design**（`web/`）+ **Express** 后端（`server/`）：
+  团队总览、员工详情（岗位档案 / 工作记录聊天窗口 / 工作计划 / 运行状态）、能力库抽屉、招聘与指南弹窗、跨平台统一入口 `scripts/cowork.js`（start/stop/dev/build/server/new/check/lint）。
+  核心运行时 `lib/` 与 `bridge.cjs` 保持零依赖不变；废弃原 `admin/` 原生前端。
 - 反向桥 `bridge.cjs`：读配置 → 选渠道 → 平台无关编排层。
 - `lib/`：引擎层（Codex exec/resume + 会话解析）、编排层、持久化、花名册、cron、能力库。
 - `lib/channels/`：渠道抽象（base/feishu/index），新增 IM 平台只需两步。

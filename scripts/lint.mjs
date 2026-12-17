@@ -3,7 +3,7 @@ import { readdirSync, statSync } from "node:fs";
 import { join, extname } from "node:path";
 import { spawnSync } from "node:child_process";
 
-const SKIP = new Set(["node_modules", ".git", "edge-profile", "_archive", ".codex"]);
+const SKIP = new Set(["node_modules", ".git", "dist", "edge-profile", ".cowork-profile", "_archive", ".codex"]);
 function walk(dir, out = []) {
   for (const e of readdirSync(dir)) {
     if (SKIP.has(e)) continue;

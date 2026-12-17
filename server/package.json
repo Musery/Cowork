@@ -1,0 +1,17 @@
+{
+  "name": "cowork-server",
+  "version": "1.0.0",
+  "description": "Cowork 管理台后端（Express）",
+  "main": "index.js",
+  "private": true,
+  "type": "commonjs",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "author": "Musery",
+  "license": "MIT",
+  "dependencies": {
+    "express": "^4.19.2"
+  }
+}

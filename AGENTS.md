@@ -6,7 +6,7 @@
 Cowork（同事）：把任意 IM 机器人接入 Codex，编排成可雇佣/可管理/可协作的「AI 数字员工」团队。核心资产是**清晰的分层**与**几乎零外部依赖**。
 
 ## 1. 动手之前（Think before typing）
-- **先读后写**：改动前务必读完相关文件（`bridge.cjs`、`lib/*`、`admin/server.js`）。不理解调用链就不要动它。
+- **先读后写**：改动前务必读完相关文件（`bridge.cjs`、`lib/*`、`server/index.js`、`web/src/`）。不理解调用链就不要动它。
 - **确认边界**：这个需求属于哪一层？能否只在渠道层/管理层解决，而不碰核心？
 - **最小改动**：优先用**现有机制**满足需求。写第一版之前先自问：更小的改动能否达到同样效果？
 - **不确定就问**：需求含糊或有多种合理实现时，先说明取舍再动手，不要擅自扩大范围。
@@ -18,15 +18,18 @@ lib/bot.js  →  编排层。平台无关，**禁止出现任何 IM 平台专有
 lib/engine.js  → Codex exec/resume 与会话解析。底座，改动需回归全流程。
 lib/store.js  → 文件化持久化。数据结构变更要考虑兼容与迁移。
 lib/channels/  → 每个 IM 平台一个文件，实现 base.js 契约。
-admin/server.js  → 本地管理台后端。零依赖是硬约束。
+server/index.js  → 管理台后端（Express）。复用 lib/，托管 web/dist，负责进程管理。
+web/           → 管理台前端（React + TypeScript + Vite + Ant Design）。
 ```
+> 核心运行时 `lib/` 仍保持零依赖；框架/构建只用于管理台前后端。
 - 新增 IM 平台 = **只**在 `lib/channels/` 加一个类 + 在 `index.js` 的 `registry`/`roadmap` 登记。**编排层、存储、引擎、管理台应零改动**——若做不到，说明抽象被破坏，先修抽象再加功能。
 - 消息一律先 `normalize` 成 `{chatId, senderId, text, messageId, raw}` 再进编排层。
 
 ## 3. 依赖纪律（Zero-dependency first）
 - 本项目刻意保持**几乎零依赖**（仅飞书 SDK 装在 `_runtime/`）。
 - **能用 Node 内置/纯 JS 解决的，绝不新增第三方包。** 需要新依赖时，必须在改动说明里写清：为什么内置不行、包体积/维护风险、是否有更轻替代。
-- 不因「方便」引入 lodash/axios 之类。`admin` 后端已用内置 `http`，沿用。
+- 不因「方便」给**核心 `lib/`** 引入 lodash/axios 之类；核心层坚持零依赖。
+- 管理台已按决策采用 React+antd / Express；新增其它重型依赖仍需说明理由。
 
 ## 4. 反过度设计（Don't over-engineer）
 - **YAGNI**：不为「未来可能需要」写抽象、工厂、插件框架、配置项。当前有一个实现就写直白的实现。
@@ -51,7 +54,7 @@ admin/server.js  → 本地管理台后端。零依赖是硬约束。
 ## 7. 验证（Definition of Done）
 - 语法：`npm run lint`（对全部 `.js/.cjs` 跑 `node --check`）。
 - 运行时冒烟：`node bridge.cjs <bot>/bridge.json --check` 走依赖自检（不连平台），确认渠道/引擎判定正常。
-- 涉及管理台：启动 `node admin/launcher.js` 手测相关页面。
+- 涉及管理台：`npm run start`（或开发 `npm run dev` + `npm run server`）手测相关页面。
 - **改了什么就验证什么**；纯文档/注释改动可跳过 lint 之外的步骤。
 - 无法自动验证的部分，在改动说明里写清「手动验证了什么、结果如何」。
 
@@ -61,7 +64,8 @@ admin/server.js  → 本地管理台后端。零依赖是硬约束。
 - 一次提交只做一件事；不要把无关重构混进功能提交。
 
 ## 9. 绝不做（Hard don'ts）
-- 不引入 TypeScript/构建步骤/重型框架——本项目就是纯 JS + 文件存储。
+- 核心运行时 `lib/` 与 `bridge.cjs` 保持纯 JS（CommonJS）+ 文件存储，**不得**引入构建/框架。
+- 管理台已重构为 React+TS+Vite+antd（前端 `web/`）与 Express（后端 `server/`）；改前端走 `web/`，勿再写原生 HTML/JS。
 - 不为「看起来专业」加测试框架、lint 规则集、覆盖率——当前用 `node --check` + 冒烟足够，够用就好。
 - 不擅自重命名/移动既有模块或改公共字段名（会破坏 bridge.json 兼容与外部人设目录）。
 - 不在没被要求时做大规模格式化/风格统一——那会淹没真实 diff。
@@ -73,7 +77,7 @@ admin/server.js  → 本地管理台后端。零依赖是硬约束。
   - **主**=不向后兼容的结构变更（如 `bridge.json` 字段语义、`lib/store` 数据格式、渠道契约）；
   - **次**=向后兼容的新能力（新平台渠道、新管理台功能）；
   - **修**=修补与小优化，不改公共契约。
-- **唯一版本源**：仓库根 `package.json` 的 `version`。`admin`/`_runtime` 为内部包已标 `private`，**不独立发版、不发 npm**；发版时只动根 version。
+- **唯一版本源**：仓库根 `package.json` 的 `version`。`web`/`server`/`_runtime` 为内部包已标 `private`，**不独立发版、不发 npm**；发版时只动根 version。
 - **分支（GitHub Flow）**：`main` 常驻且始终可发布；改动一律走分支 + PR 合入，不开期长寿 release 分支、不用 gitflow。
 - **发版流程**（维护者手动）：改根 `package.json` version → 把 `CHANGELOG.md` 的 `Unreleased` 归入新版块并标日期 → 提交 `chore(release): vX.Y.Z` → `git tag -a vX.Y.Z -m "vX.Y.Z"` → `git push && git push --tags` → 在 GitHub 用 tag 发 Release（贴 CHANGELOG 节选）。
 - **首个正式版** = `v1.0.0`；其前预发布可用预发布号（如 `v1.0.0-rc.1`）。每个 tag 对应一个可复现的 commit；tag 一旦推送**不得反向移动 / 强改**。

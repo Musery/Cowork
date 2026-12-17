@@ -1,37 +1,62 @@
 #!/usr/bin/env node
-// 跨平台统一入口：一条命令在 Windows/macOS/Linux 行为一致（内部只调用 node，无 shell 语法差异）。
-// 用法: node scripts/cowork.js <命令> [参数...]   或   npm run <命令> [-- 参数...]
-const path = require("path");
-const { spawnSync } = require("node:child_process");
+// 跨平台统一入口：start/server/dev/build/new/check/lint。内部只调 node/npm，行为在 Win/mac/Linux 一致。
+const path = require("path"), fs = require("fs"), os = require("os"), http = require("http");
+const { spawn, spawnSync } = require("node:child_process");
 const ROOT = path.join(__dirname, "..");
 const NODE = process.execPath;
+const NPM = process.platform === "win32" ? "npm.cmd" : "npm";
+const PORT = process.env.PORT || 8787;
+const URL = "http://127.0.0.1:" + PORT;
+const DIST = path.join(ROOT, "web", "dist");
+const PROFILE = path.join(ROOT, ".cowork-profile");
 
-function run(script, args) {
-  const r = spawnSync(NODE, [path.join(ROOT, script), ...(args || [])], { cwd: ROOT, stdio: "inherit" });
-  if (r.error) { console.error("[cowork] 执行失败: " + r.error.message); process.exit(1); }
-  process.exit(r.status == null ? 1 : r.status);
+const npmRun = (script, cwd) => { const r = spawnSync(NPM, ["run", script], { cwd, stdio: "inherit" }); process.exit(r.status == null ? 1 : r.status); };
+const nodeRun = (script, args = [], cwd = ROOT) => { const r = spawnSync(NODE, [script, ...args], { cwd, stdio: "inherit" }); process.exit(r.status == null ? 1 : r.status); };
+
+function serverUp() {
+  return new Promise(res => { const r = http.get(URL + "/api/meta", x => { x.resume(); res(x.statusCode === 200); }); r.on("error", () => res(false)); r.setTimeout(1200, () => { r.destroy(); res(false); }); });
+}
+function findAppBrowser() {
+  const plat = process.platform;
+  if (plat === "win32") {
+    const pf86 = process.env["ProgramFiles(x86)"] || "C:\\Program Files (x86)", pf64 = process.env.ProgramFiles || "C:\\Program Files", local = process.env.LOCALAPPDATA || path.join(os.homedir(), "AppData", "Local");
+    return [path.join(pf86, "Microsoft", "Edge", "Application", "msedge.exe"), path.join(pf64, "Microsoft", "Edge", "Application", "msedge.exe"), path.join(pf64, "Google", "Chrome", "Application", "chrome.exe"), path.join(local, "Google", "Chrome", "Application", "chrome.exe")].find(c => fs.existsSync(c)) || null;
+  }
+  if (plat === "darwin") return ["/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Chromium.app/Contents/MacOS/Chromium"].find(c => fs.existsSync(c)) || null;
+  for (const n of ["microsoft-edge", "google-chrome", "google-chrome-stable", "chromium", "chromium-browser"]) { try { const r = spawnSync("which", [n], { encoding: "utf8" }); if (r.status === 0 && r.stdout.trim()) return r.stdout.trim(); } catch {} }
+  return null;
+}
+function openBrowser() {
+  const b = findAppBrowser();
+  if (b) { const c = spawn(b, ["--app=" + URL, "--user-data-dir=" + PROFILE, "--window-size=1280,880", "--no-first-run", "--no-default-browser-check"], { detached: true, stdio: "ignore" }); c.unref(); }
+  else { const cmd = process.platform === "win32" ? "cmd" : process.platform === "darwin" ? "open" : "xdg-open"; const args = process.platform === "win32" ? ["/c", "start", "", URL] : [URL]; try { const c = spawn(cmd, args, { detached: true, stdio: "ignore" }); c.unref(); } catch {} }
+}
+async function start() {
+  if (!fs.existsSync(path.join(DIST, "index.html"))) { console.log("首次运行：构建前端…"); const r = spawnSync(NPM, ["run", "build"], { cwd: path.join(ROOT, "web"), stdio: "inherit" }); if (r.status) { console.error("前端构建失败"); process.exit(1); } }
+  if (!(await serverUp())) {
+    const c = spawn(NODE, [path.join(ROOT, "server", "index.js")], { cwd: ROOT, detached: true, stdio: "ignore", windowsHide: true }); c.unref();
+    for (let i = 0; i < 20; i++) { await new Promise(r => setTimeout(r, 400)); if (await serverUp()) break; }
+  }
+  console.log("管理台 → " + URL); openBrowser(); setTimeout(() => process.exit(0), 1200);
+}
+async function stop() {
+  const killer = path.join(ROOT, "server", "index.js");
+  if (process.platform === "win32") spawnSync("taskkill", ["/F", "/IM", "node.exe"], { stdio: "inherit" });
+  else { const r = spawnSync("pkill", ["-f", "server/index.js"], { stdio: "inherit" }); console.log(r.status === 0 ? "已停止后端" : "未发现运行中的后端"); }
 }
 
-const HELP = [
-  "Cowork 统一入口（跨平台）",
-  "用法: npm run <命令> [参数]   或   node scripts/cowork.js <命令> [参数...]",
-  "",
-  "命令:",
-  "  start                    启动管理台（自动拉起后端 + 打开浏览器应用窗口）",
-  "  server                   仅前台启动后端服务（调试用，日志直出）",
-  "  new <名称> [职责] [平台]  招聘数字员工（生成 bridge.json 目录）",
-  "  check <bridge.json> [--check]  运行 / 自检某个机器人桥",
-  "  lint                     全量语法校验（node --check）",
-  "  help                     显示本帮助",
-].join("\n");
-
+const HELP = ["Cowork 统一入口（跨平台）", "", "  start   构建(首次) + 启动后端 + 打开管理台窗口", "  stop    停止后端", "  server  前台运行后端（调试）", "  dev     前端开发服务器（Vite，热更新，配合 server 使用）", "  build   构建前端到 web/dist", "  new <名称> [职责] [平台]   招聘数字员工", "  check <bridge.json> [--check]  运行/自检机器人桥", "  lint    全量语法校验"].join("\n");
 const [cmd, ...rest] = process.argv.slice(2);
-switch (cmd) {
-  case "start": run("admin/launcher.js"); break;
-  case "server": run("admin/server.js"); break;
-  case "new": run("gen-reverse.cjs", rest); break;
-  case "check": run("bridge.cjs", rest); break;
-  case "lint": run("scripts/lint.mjs"); break;
-  case undefined: case "help": case "-h": case "--help": console.log(HELP); break;
-  default: console.error("未知命令: " + cmd + "\n"); console.log(HELP); process.exit(1);
-}
+(async () => {
+  switch (cmd) {
+    case "start": await start(); break;
+    case "stop": await stop(); break;
+    case "server": nodeRun(path.join("server", "index.js")); break;
+    case "dev": { const r = spawnSync(NPM, ["run", "dev"], { cwd: path.join(ROOT, "web"), stdio: "inherit" }); process.exit(r.status == null ? 1 : r.status); }
+    case "build": { const r = spawnSync(NPM, ["run", "build"], { cwd: path.join(ROOT, "web"), stdio: "inherit" }); process.exit(r.status == null ? 1 : r.status); }
+    case "new": nodeRun(path.join("gen-reverse.cjs"), rest); break;
+    case "check": nodeRun(path.join("bridge.cjs"), rest); break;
+    case "lint": nodeRun(path.join("scripts", "lint.mjs")); break;
+    default: console.log(HELP);
+  }
+})();

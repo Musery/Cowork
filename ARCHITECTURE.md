@@ -14,10 +14,11 @@ lib/
     ├── base.js       渠道契约（新平台照此实现）
     ├── feishu.js     飞书实现
     └── index.js      注册表 + 工厂 + 平台路线图
-admin/
-├── server.js         管理台后端（零依赖）：CRUD/进程/历史/思考/品牌元信息
-├── index.html/app.js/styles.css   界面
-└── launcher.js       桌面窗口启动（Edge 应用模式）
+server/index.js     管理台后端（Express）：CRUD/进程/历史/工作日志/能力库/托管 SPA
+web/                管理台前端（React + TypeScript + Vite + Ant Design）
+├── src/pages         Dashboard / EmployeeDetail
+├── src/components    WorklogChat / HireModal / CapabilityDrawer / GuideModal
+└── src/api.ts types.ts
 ```
 
 ## 数据流（反向推）
@@ -25,7 +26,7 @@ admin/
 ```
 用户在群里 @机器人
   → channel.normalize() 归一成 {chatId, senderId, text, messageId}
-  → bot 编排：白名单 → 思考中 → engine.ask({cwd,sid,prompt,model,sandbox})
+  → bot 编排：白名单 → 表情标记🤔(不支持则文本) → 注入身份+计划上下文 → engine.ask(...)
   → Codex 返回答案（resume 保持上下文）
   → channel.send() 发回群 → store.record() 落 history.jsonl
 管理台读 history.jsonl + engine.parseSession(sessionId) 还原 🧠思考/🔧工具

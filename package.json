@@ -29,18 +29,23 @@
   ],
   "files": [
     "lib",
+    "server",
+    "web",
+    "scripts",
     "bridge.cjs",
     "gen-bot.cjs",
     "gen-reverse.cjs",
-    "admin",
     "README.md",
     "ARCHITECTURE.md",
+    "AGENTS.md",
     "LICENSE"
   ],
   "scripts": {
     "start": "node scripts/cowork.js start",
-    "dev": "node scripts/cowork.js server",
+    "stop": "node scripts/cowork.js stop",
+    "dev": "node scripts/cowork.js dev",
     "server": "node scripts/cowork.js server",
+    "build": "node scripts/cowork.js build",
     "new": "node scripts/cowork.js new",
     "check": "node scripts/cowork.js check",
     "lint": "node scripts/cowork.js lint"
