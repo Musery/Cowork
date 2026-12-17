@@ -16,13 +16,15 @@ cowork/
 ├── bridge.cjs            反向桥入口（读配置→选渠道→编排）
 ├── gen-reverse.cjs       命令行招聘员工：node gen-reverse.cjs <名称> [职责] [平台]
 ├── capabilities.json     全局能力库（MCP/Skill，运行时生成，不入库）
-├── package.json          仓库元信息 + scripts（lint / start:admin / new-bot）
+├── package.json          仓库元信息 + 统一入口 scripts（start/dev/server/new/check/lint）
 ├── AGENTS.md             ★ Codex 开发 Agent 规范（先理解、不过度设计、零依赖优先）
 ├── ARCHITECTURE.md       架构详解
 ├── CONTRIBUTING.md       贡献指南 · SECURITY.md 安全披露 · CHANGELOG.md 更新记录
 ├── CODE_OF_CONDUCT.md    行为准则 · LICENSE MIT 许可证
 ├── .editorconfig / .gitattributes  编码与换行统一（跨平台 Windows↔macOS）
-├── scripts/lint.mjs      零依赖语法校验（node --check 全量）
+├── scripts/
+│   ├── cowork.js         ★ 跨平台统一入口（npm run 各命令都走它）
+│   └── lint.mjs          零依赖语法校验（node --check 全量）
 ├── .github/              开源健康配置
 │   ├── workflows/ci.yml  CI：语法校验 + CLI 冒烟（Node 20/22）
 │   ├── ISSUE_TEMPLATE/   Bug / 功能 / 新平台接入 模板
@@ -50,6 +52,18 @@ cowork/
 cd _runtime && npm install
 ```
 （admin 的 package.json 含 electron 可选依赖，桌面窗口默认用系统浏览器的 Edge/Chrome 应用模式，无需 electron 也能跑。）
+
+## 统一入口（跨平台，推荐）
+所有操作都有 `npm run <命令>` 入口，Windows / macOS / Linux 行为一致（内部只调 `node`，无 shell 差异）：
+
+```bash
+npm run start                 # 启动管理台（拉起后端 + 打开浏览器窗口）
+npm run server                # 仅前台启动后端（调试，日志直出）
+npm run new -- 小助手 日报汇总  # 招聘数字员工（名称/职责/平台）
+npm run check -- <目录>/bridge.json --check   # 运行/自检某机器人桥
+npm run lint                  # 全量语法校验
+```
+> 也可直接 `node scripts/cowork.js <命令> [参数]`。`npm run` 传参需加 `--`（npm 约定）。
 
 ## 启动管理台
 - **Windows**：双击 `admin/FeishuBotConsole.vbs`（或 `admin/start-console.cmd`）

@@ -38,8 +38,11 @@
     "LICENSE"
   ],
   "scripts": {
-    "start": "node admin/launcher.js",
-    "check": "node bridge.cjs",
-    "lint": "node scripts/lint.mjs"
+    "start": "node scripts/cowork.js start",
+    "dev": "node scripts/cowork.js server",
+    "server": "node scripts/cowork.js server",
+    "new": "node scripts/cowork.js new",
+    "check": "node scripts/cowork.js check",
+    "lint": "node scripts/cowork.js lint"
   }
 }

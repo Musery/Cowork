@@ -10,6 +10,7 @@
 - `lib/`：引擎层（Codex exec/resume + 会话解析）、编排层、持久化、花名册、cron、能力库。
 - `lib/channels/`：渠道抽象（base/feishu/index），新增 IM 平台只需两步。
 - `admin/`：零依赖本地管理台（团队总览 / 员工 CRUD / 上岗下岗 / 工作记录 / 🧠思考日志 / 能力库 / Soul 人格 / 群内接力 / 对话式定时计划）。
+- `scripts/cowork.js`：跨平台统一入口，`npm run start/dev/server/new/check/lint` 在 Windows/macOS/Linux 行为一致（内部只调 node）。
 
 ### Changed
 - 开源化：补充 MIT 许可证、社区健康文件、CI 语法校验与 Codex 开发者 Agent 配置（AGENTS.md）。
