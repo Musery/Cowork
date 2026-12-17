@@ -22,6 +22,8 @@
 - `admin/launcher.js`：去除硬编码 Windows Edge 路径，改为跨平台探测 Edge/Chrome/Chromium，缺失时退回系统默认浏览器（`open`/`xdg-open`/`start`）。
 - `gen-bot.cjs`：凭证文件权限改为按平台处理（Win 用 PowerShell ACL，类 Unix 用 `chmod 600`）。
 - 新增 macOS/Linux 启动器 `admin/start-console.command` / `admin/start-console.sh`；`.gitattributes` 对其强制 LF；README 安装/启动章节改为跨平台说明。
+- 管理台「工作计划」：切到该标签时重新拉取 `cfg.schedules`（此前只在打开员工详情时加载一次快照，导致对话新建的计划不显示）。
+- 飞书渠道：新增「上岗时间闸门」，跳过 `create_time` 早于上岗时刻的过期/补发消息，避免 下岗→上岗 后重放离线期间的旧消息（兼容毫秒/秒两种时间戳）。
 
 <!-- 发版时把 Unreleased 内容归入具体版本号，例如：
 ## [1.0.0] - YYYY-MM-DD

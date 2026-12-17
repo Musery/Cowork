@@ -109,10 +109,11 @@ function renderHist(){
 }
 async function loadHist(){ if(!current)return; const d=await api("/api/bots/"+encodeURIComponent(current)+"/history"); window._hist=d.history||[]; renderHist(); }
 async function loadLog(){ if(!current)return; const d=await api("/api/bots/"+encodeURIComponent(current)+"/log"); const b=$("#log-box"); b.textContent=d.log||"(暂无运行输出)"; b.scrollTop=1e9; }
+async function loadSched(){ if(!current)return; const d=await api("/api/bots/"+encodeURIComponent(current)); window._sched=(d.cfg||{}).schedules||[]; renderSched(); }
 function switchTab(t){
   document.querySelectorAll("#detail .tab").forEach(x=>x.classList.toggle("active",x.dataset.tab===t));
   ["cfg","hist","sched","log"].forEach(k=>$("#tab-"+k).classList.toggle("hidden",k!==t));
-  clearInterval(logTimer); if(t==="hist")loadHist(); if(t==="log"){loadLog(); logTimer=setInterval(loadLog,2000);}
+  clearInterval(logTimer); if(t==="hist")loadHist(); if(t==="sched")loadSched(); if(t==="log"){loadLog(); logTimer=setInterval(loadLog,2000);}
 }
 async function save(){ if(!current)return;
   const cfg={role:$("#c-role").value.trim(),department:$("#c-dept").value.trim(),appId:$("#c-appid").value.trim(),appSecret:$("#c-secret").value.trim(),model:$("#c-model").value.trim(),sandbox:$("#c-sandbox").value,soul:$("#c-soul").value.trim(),reasoningEffort:$("#c-reasoning").value,enabledMcps:[].slice.call(document.querySelectorAll("#c-mcps input:checked")).map(x=>x.value),enabledSkills:[].slice.call(document.querySelectorAll("#c-skills input:checked")).map(x=>x.value),allowedUsers:$("#c-allow").value.split(",").map(s=>s.trim()).filter(Boolean)};
