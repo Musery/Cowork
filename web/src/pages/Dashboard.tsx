@@ -35,7 +35,7 @@ export default function Dashboard({ meta, bots, onOpen, onHire }: { meta: Meta |
         {bots.map(b => (
           <Col xs={24} sm={12} lg={8} key={b.name}>
             <Card hoverable onClick={() => onOpen(b.name)}
-              title={<Space><div className="brand-logo" style={{ width: 32, height: 32, fontSize: 15 }}>{b.name.slice(0, 1)}</div><div><div style={{ fontWeight: 700 }}>{b.name}</div><div style={{ fontSize: 12, color: "#94a0b1", fontWeight: 400 }}>{b.role || b.platformLabel}</div></div></Space>}
+              title={<div className="emp-hd"><div className="brand-logo" style={{ width: 32, height: 32, fontSize: 15, flexShrink: 0 }}>{b.name.slice(0, 1)}</div><div className="txt"><div className="t">{b.name}</div><div className="s">{b.role || b.platformLabel}</div></div></div>}
               extra={<span className={"status-pill " + (b.running ? "on" : "off")}><i />{b.running ? "在岗" : "离岗"}</span>}>
               <Space direction="vertical" size={4} style={{ width: "100%" }}>
                 <Typography.Text type="secondary">部门：{b.department || "未分组"}</Typography.Text>

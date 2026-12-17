@@ -35,3 +35,10 @@ body { font-family: -apple-system, "Segoe UI", "Microsoft YaHei UI", system-ui, 
 .status-pill.on i { background: #16a34a; box-shadow: 0 0 0 3px rgba(22,163,74,.15); }
 .status-pill.off { background: #f1f4f9; color: #94a0b1; }
 .status-pill.off i { background: #c3cbd6; }
+
+/* 卡片标题可截断，避免长岗位名压住右侧状态胶囊 */
+.ant-card-head-title { min-width: 0; }
+.emp-hd { display: flex; gap: 10px; align-items: center; min-width: 0; }
+.emp-hd .txt { min-width: 0; flex: 1; }
+.emp-hd .t { font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.emp-hd .s { font-size: 12px; color: #94a0b1; font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
