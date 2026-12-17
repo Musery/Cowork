@@ -82,7 +82,7 @@ function setCfg(c){ const ok=!!(c.appId&&String(c.appId).startsWith("cli_")&&!St
   $("#cfg-hint").innerHTML= ok? "工牌就绪。确认平台后台已开启机器人能力、事件推送（飞书＝长连接）、并已发布版本，然后点「上岗」。" : "还差接入工牌（App ID / Secret）。到平台开放后台复制过来。";
 }
 function renderHist(){
-  const box=$("#hist-list"), H=window._hist||[];
+  const box=$("#hist-list"), H=(window._hist||[]).slice().reverse(); // 时间顺序：旧在上、最新在下
   if(!H.length){ box.innerHTML='<div class="empty-state"><div class="big">🗂️</div>还没有工作记录。<br>员工上岗后，在群里 @ 它，问答与🧠工作日志会实时出现在这里。</div>'; return; }
   box.innerHTML="";
   for(const h of H){
@@ -105,9 +105,9 @@ function renderHist(){
           };
           if(!all.length) div.innerHTML='<div class="muted">暂无可展示的中间步骤。</div>';
           else {
-            const LIM=12, recent=all.slice(-LIM).reverse(), older=all.length-LIM;
-            div.innerHTML=(older>0?`<button class="link load-older">▸ 展开更早的 ${older} 条（最新在上）</button>`:"")+recent.map(renderTurn).join("");
-            const lb=div.querySelector(".load-older"); if(lb) lb.onclick=()=>{ div.innerHTML=all.slice().reverse().map(renderTurn).join(""); };
+            const LIM=12, recent=all.slice(-LIM), older=all.length-LIM; // 时间顺序：旧→新
+            div.innerHTML=(older>0?`<button class="link load-older">▸ 展开更早的 ${older} 条</button>`:"")+recent.map(renderTurn).join("");
+            const lb=div.querySelector(".load-older"); if(lb) lb.onclick=()=>{ div.innerHTML=all.map(renderTurn).join(""); scrollHistBottom(); };
           }
         }
         card.appendChild(div); more.textContent="收起工作日志 ▴";
@@ -117,7 +117,8 @@ function renderHist(){
     box.appendChild(card);
   }
 }
-async function loadHist(){ if(!current)return; const d=await api("/api/bots/"+encodeURIComponent(current)+"/history"); window._hist=d.history||[]; renderHist(); }
+async function loadHist(){ if(!current)return; const d=await api("/api/bots/"+encodeURIComponent(current)+"/history"); window._hist=d.history||[]; renderHist(); scrollHistBottom(); }
+function scrollHistBottom(){ const m=document.querySelector(".main"); if(m) requestAnimationFrame(()=>{ m.scrollTop=m.scrollHeight; }); }
 async function loadLog(){ if(!current)return; const d=await api("/api/bots/"+encodeURIComponent(current)+"/log"); const b=$("#log-box"); b.textContent=d.log||"(暂无运行输出)"; b.scrollTop=1e9; }
 async function loadSched(){ if(!current)return; const d=await api("/api/bots/"+encodeURIComponent(current)); window._sched=(d.cfg||{}).schedules||[]; renderSched(); }
 function switchTab(t){
