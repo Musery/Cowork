@@ -6,7 +6,12 @@ import type { Bot, Dashboard as Dash, Meta } from "../types";
 
 export default function Dashboard({ meta, bots, onOpen, onHire }: { meta: Meta | null; bots: Bot[]; onOpen: (n: string) => void; onHire: () => void }) {
   const [dash, setDash] = useState<Dash | null>(null);
-  useEffect(() => { api.dashboard().then(setDash); }, [bots]);
+  useEffect(() => {
+    let alive = true;
+    const f = () => api.dashboard().then(d => alive && setDash(d)).catch(() => {});
+    f(); const t = setInterval(f, 8000);
+    return () => { alive = false; clearInterval(t); };
+  }, []);
 
   if (!bots.length) return (
     <div style={{ padding: 80 }}>

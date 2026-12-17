@@ -48,6 +48,14 @@ function readHistory(name, limit = 200) {
   if (!fs.existsSync(f)) return [];
   return fs.readFileSync(f, "utf8").split("\n").filter(Boolean).slice(-limit).reverse().map(l => { try { return JSON.parse(l); } catch { return null; } }).filter(Boolean);
 }
+function historyStats(name) {
+  const f = path.join(ROOT, name, "history.jsonl");
+  if (!fs.existsSync(f)) return { count: 0, lastTs: null };
+  let count = 0, lastLine = "";
+  for (const line of fs.readFileSync(f, "utf8").split("\n")) { if (line) { count++; lastLine = line; } }
+  let lastTs = null; try { lastTs = JSON.parse(lastLine).ts || null; } catch {}
+  return { count, lastTs };
+}
 function botStatus(name) { const r = procs[name]; return r && r.status === "running" ? { running: true, pid: r.pid, uptime: Date.now() - r.startedAt } : { running: false, pid: r ? r.pid : null }; }
 function startBot(name) {
   if (procs[name] && procs[name].status === "running") return { ok: false, msg: "已在运行" };
@@ -83,8 +91,8 @@ app.get("/api/bots", (_req, res) => {
   const list = botDirs().map(name => {
     const c = readCfg(name) || {}; const st = botStatus(name);
     const plat = c.platform || "feishu"; const pl = META.platforms.find(x => x.id === plat) || { label: plat };
-    const h = readHistory(name, 100000);
-    return { name, role: c.role || "", department: c.department || "", platform: plat, platformLabel: pl.label, appId: c.appId, model: c.model || "", sandbox: c.sandbox || "workspace-write", allowedCount: (c.allowedUsers || c.allowedOpenIds || []).length, configured: !!(c.appId && String(c.appId).startsWith("cli_") && !String(c.appId).includes("填")), running: st.running, pid: st.pid, uptime: st.uptime || 0, workload: h.length, lastActive: (h[0] && h[0].ts) || null, enabledMcps: c.enabledMcps || [], reasoningEffort: c.reasoningEffort || "low" };
+    const hs = historyStats(name);
+    return { name, role: c.role || "", department: c.department || "", platform: plat, platformLabel: pl.label, appId: c.appId, model: c.model || "", sandbox: c.sandbox || "workspace-write", allowedCount: (c.allowedUsers || c.allowedOpenIds || []).length, configured: !!(c.appId && String(c.appId).startsWith("cli_") && !String(c.appId).includes("填")), running: st.running, pid: st.pid, uptime: st.uptime || 0, workload: hs.count, lastActive: hs.lastTs, enabledMcps: c.enabledMcps || [], reasoningEffort: c.reasoningEffort || "low" };
   });
   res.json({ bots: list, root: ROOT });
 });
@@ -148,8 +156,8 @@ app.get("/api/bots/:name/worklog", (req, res) => {
 app.post("/api/bots/:name/gen-soul", async (req, res) => {
   const name = req.params.name; const cfg = readCfg(name); if (!cfg) return res.status(404).json({ error: "不存在" });
   const prompt = "你是数字员工人格设计专家。根据岗位信息生成结构化『灵魂设定』，用中文，必须包含【身份定位】【性格语气】【工作原则】【边界红线】【输出风格】五个小标题，每节1-2句、简洁具体，只输出这五节内容。岗位：" + (cfg.role || "通用助手") + "；部门：" + (cfg.department || "未分组") + "。";
-  const r = await engine.ask({ cwd: cfg.codexCwd, prompt, model: cfg.model, sandbox: "read-only", reasoningEffort: "low", ephemeral: true, timeoutMs: 60000 });
-  res.json({ soul: r.answer });
+  try { const r = await engine.ask({ cwd: cfg.codexCwd, prompt, model: cfg.model, sandbox: "read-only", reasoningEffort: "low", ephemeral: true, timeoutMs: 60000 }); res.json({ soul: r.answer }); }
+  catch (e) { res.status(500).json({ error: "生成失败: " + e.message }); }
 });
 app.post("/api/bots/:name/rename", (req, res) => {
   const name = req.params.name; const nn = (req.body.name || "").trim();
@@ -174,6 +182,9 @@ app.post("/api/bots/:name/reset", (req, res) => {
 app.get("/api/skills", (_req, res) => res.json({ skills: capabilities.scanSkills() }));
 app.post("/api/skills", (req, res) => { try { capabilities.addSkill(req.body.id, req.body.content); res.json({ ok: true }); } catch (e) { res.status(400).json({ error: e.message }); } });
 app.get("/api/sessions/:sid/turns", (req, res) => res.json(engine.parseSession(req.params.sid)));
+
+// 统一错误处理：任何路由抛错都返回 JSON，而非崩溃/HTML
+app.use((err, _req, res, _next) => { console.error("[api error]", err && err.stack || err); res.status(500).json({ error: (err && err.message) || "服务器内部错误" }); });
 
 // 托管前端 SPA（构建产物）
 if (fs.existsSync(DIST)) {
