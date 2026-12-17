@@ -59,7 +59,7 @@ export default function EmployeeDetail({ name, meta, onReload, onDeleted }: { na
             <div>
               <Typography.Title level={4} style={{ margin: 0 }}>{name}</Typography.Title>
               <Space size={4} wrap style={{ marginTop: 6 }}>
-                <Tag color={st.running ? "green" : "default"}>{st.running ? "● 在岗" : "○ 离岗"}</Tag>
+                <span className={"status-pill " + (st.running ? "on" : "off")}><i />{st.running ? "在岗" : "离岗"}</span>
                 <Tag color="purple">{c.department || "未分组"}</Tag>
                 <Tag color="blue">{platLabel}</Tag>
                 <Tag color={configured ? "cyan" : "orange"}>{configured ? "工牌就绪" : "待配工牌"}</Tag>

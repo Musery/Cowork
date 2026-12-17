@@ -13,14 +13,12 @@ body { font-family: -apple-system, "Segoe UI", "Microsoft YaHei UI", system-ui, 
 .msg .bubble { padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; box-shadow: 0 1px 3px rgba(23,32,54,.07); }
 .msg.me .bubble { background: #4f46e5; color: #fff; border-bottom-right-radius: 5px; }
 .msg.bot .bubble { background: #fff; border: 1px solid #e6eaf1; color: #1b2029; border-bottom-left-radius: 5px; }
-.msg.proc { align-self: flex-start; max-width: calc(82% + 38px); }
-.msg.proc .ava { height: 0; border: none; background: none; }
-.proc { background: #f1f4f9; border: 1px solid #e6eaf1; border-radius: 12px; padding: 6px 12px; font-size: 12.5px; color: #5b6675; width: 100%; }
-.proc > summary { cursor: pointer; list-style: none; color: #94a0b1; font-weight: 600; }
+.proc { align-self: flex-start; max-width: 86%; background: #f6f8fb; border: 1px solid #eef1f6; border-radius: 12px; padding: 9px 14px; font-size: 12.5px; color: #5b6675; }
+.proc > summary { cursor: pointer; list-style: none; color: #8a94a6; font-weight: 600; }
 .proc > summary::-webkit-details-marker { display: none; }
-.proc > summary::before { content: "▸ "; }
-.proc[open] > summary::before { content: "▾ "; }
-.proc-text { margin-top: 8px; white-space: pre-wrap; word-break: break-word; line-height: 1.6; }
+.proc > summary::before { content: "\25B8 "; color: #b6bfcc; }
+.proc[open] > summary::before { content: "\25BE "; }
+.proc-text { margin-top: 9px; white-space: pre-wrap; word-break: break-word; line-height: 1.6; color: #5b6675; }
 .proc-text.mono { font-family: "Cascadia Code", Consolas, monospace; font-size: 12px; }
 /* 侧栏：让内部容器成为纵向 flex，底部“能力库/指南”固定在最下 */
 .ant-layout-sider-children { display: flex; flex-direction: column; height: 100%; }
@@ -29,3 +27,11 @@ body { font-family: -apple-system, "Segoe UI", "Microsoft YaHei UI", system-ui, 
 .brand { padding: 12px 16px; display: flex; gap: 10px; align-items: center; cursor: pointer; border-radius: 10px; margin: 4px; transition: background .15s; }
 .brand:hover { background: #f1f4f9; }
 .brand:active { background: #e9edf4; }
+
+/* 在岗状态胶囊（无边框软色 + 圆点） */
+.status-pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 20px; line-height: 1.5; }
+.status-pill i { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.status-pill.on { background: rgba(22,163,74,.12); color: #16a34a; }
+.status-pill.on i { background: #16a34a; box-shadow: 0 0 0 3px rgba(22,163,74,.15); }
+.status-pill.off { background: #f1f4f9; color: #94a0b1; }
+.status-pill.off i { background: #c3cbd6; }

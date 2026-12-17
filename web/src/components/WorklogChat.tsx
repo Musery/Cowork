@@ -5,8 +5,8 @@ import type { Turn, WorklogSession } from "../types";
 function TurnView({ x }: { x: Turn }) {
   if (x.role === "user") return <div className="msg me"><div className="bubble">{x.text}</div></div>;
   if (x.role === "assistant") return <div className="msg bot"><div className="ava">🤖</div><div className="bubble">{x.text}</div></div>;
-  if (x.role === "reasoning") return <div className="msg bot proc"><div className="ava"></div><details className="proc"><summary>🧠 思考过程</summary><div className="proc-text">{x.text}</div></details></div>;
-  return <div className="msg bot proc"><div className="ava"></div><details className="proc"><summary>🔧 工具 · {x.tool}</summary><div className="proc-text mono">{JSON.stringify(x.args || "")}</div></details></div>;
+  if (x.role === "reasoning") return <details className="proc proc-reason"><summary>🧠 思考过程</summary><div className="proc-text">{x.text}</div></details>;
+  return <details className="proc proc-tool"><summary>🔧 工具 · {x.tool}</summary><div className="proc-text mono">{JSON.stringify(x.args || "")}</div></details>;
 }
 
 export default function WorklogChat({ name }: { name: string }) {
