@@ -84,11 +84,14 @@ function setCfg(c){ const ok=!!(c.appId&&String(c.appId).startsWith("cli_")&&!St
 function renderHist(){
   const box=$("#hist-list"), L=window._wl||[];
   const total=L.reduce((n,s)=>n+((s.turns||[]).length),0);
-  if(!total){ box.innerHTML='<div class="empty-state"><div class="big">💬</div>还没有对话。<br>员工上岗后在群里 @ 它，对话与🧠思考会实时显示在这里。</div>'; return; }
-  box.innerHTML='<div class="chat">'+L.map(sess=>{
+  const head=`<div class="chat-head"><span class="chat-avatar">🤖</span><div class="chat-id"><b>${esc(current||"数字员工")}</b><small class="muted">${total? total+" 个步骤 · "+L.length+" 个会话" : "暂无对话"}</small></div></div>`;
+  const tip=`<div class="chat-tip">💡 🤔/✅ 处理状态需在飞书开放平台为本应用开启「添加表情回复」权限并发版后才会显示</div>`;
+  if(!total){ box.innerHTML=`<div class="chat">${head}<div class="chat-body"><div class="empty-state"><div class="big">💬</div>还没有对话。<br>员工上岗后在群里 @ 它，对话与🧠思考会实时显示在这里。</div></div></div>`; return; }
+  const body=L.map(sess=>{
     const sep=`<div class="chat-sep">${sess.lastTs?new Date(sess.lastTs).toLocaleString():"会话"} ···${esc((sess.chatId||"").slice(-6))}</div>`;
     return sep+(sess.turns||[]).map(turnHtml).join("");
-  }).join("")+'</div>';
+  }).join("");
+  box.innerHTML=`<div class="chat">${head}${tip}<div class="chat-body" id="chat-body">${body}</div></div>`;
 }
 function turnHtml(x){
   if(x.role==="user") return `<div class="msg me"><div class="bubble">${esc(x.text)}</div></div>`;
@@ -97,7 +100,7 @@ function turnHtml(x){
   return `<div class="msg bot proc"><div class="ava"></div><details class="proc"><summary>🔧 工具 · ${esc(x.tool||"")}</summary><div class="proc-text mono">${esc(JSON.stringify(x.args||""))}</div></details></div>`;
 }
 async function loadHist(){ if(!current)return; const d=await api("/api/bots/"+encodeURIComponent(current)+"/worklog"); window._wl=d.logs||[]; renderHist(); scrollHistBottom(); }
-function scrollHistBottom(){ const m=document.querySelector(".main"); if(m) requestAnimationFrame(()=>{ m.scrollTop=m.scrollHeight; }); }
+function scrollHistBottom(){ const m=document.getElementById("chat-body")||document.querySelector(".main"); if(m) requestAnimationFrame(()=>{ m.scrollTop=m.scrollHeight; }); }
 async function loadLog(){ if(!current)return; const d=await api("/api/bots/"+encodeURIComponent(current)+"/log"); const b=$("#log-box"); b.textContent=d.log||"(暂无运行输出)"; b.scrollTop=1e9; }
 async function loadSched(){ if(!current)return; const d=await api("/api/bots/"+encodeURIComponent(current)); window._sched=(d.cfg||{}).schedules||[]; renderSched(); }
 function switchTab(t){
