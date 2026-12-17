@@ -88,6 +88,12 @@ app.get("/api/bots", (_req, res) => {
   });
   res.json({ bots: list, root: ROOT });
 });
+// 轻量状态映射（不读历史），供前端高频轮询同步在岗状态
+app.get("/api/status", (_req, res) => {
+  const out = {};
+  for (const name of botDirs()) { const st = botStatus(name); out[name] = { running: st.running, pid: st.pid }; }
+  res.json(out);
+});
 app.get("/api/dashboard", (_req, res) => {
   const all = botDirs(); let records = 0, today = 0; const chats = new Set();
   const ymd = new Date().toISOString().slice(0, 10);

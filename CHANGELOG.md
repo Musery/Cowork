@@ -27,6 +27,7 @@
 - 开源化：补充 MIT 许可证、社区健康文件、CI 语法校验与 Codex 开发者 Agent 配置（AGENTS.md）。
 
 ### Fixed
+- 修复侧栏与详情**在岗状态不一致**：侧栏 `bots` 快照只在挂载/增删时刷新，服务器自启恢复上岗后不会更新，导致显示过期状态。新增轻量 `/api/status`，前端每 4 秒及窗口聚焦时同步在岗标记。
 - 修复管理台**白屏**：自定义 `manualChunks` 把 `@ant-design/icons` 与 `antd` 拆成独立 chunk，破坏了模块初始化顺序，运行时报 `Cannot read properties of undefined (reading 'primary')` 导致 React 未挂载。改为移除手写分包、交由 Vite 默认分块 + `React.lazy` 懒加载（无头浏览器验证 `#root` 正常渲染、无报错）。
 - `lib/engine.js`：Codex 可执行路径改为跨平台解析（优先 `npm root -g`，兼容 nvm/volta；再退回各平台常见位置），修复 macOS/Linux 因 `process.env.APPDATA` 未定义导致启动即崩。
 - `bridge.cjs`：配置文件不存在 / JSON 非法时给出友好错误并以 1 退出，不再抛原始崩栈。

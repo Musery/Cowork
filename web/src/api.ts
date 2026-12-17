@@ -11,6 +11,7 @@ export const api = {
   meta: () => get("/api/meta"),
   bots: () => get("/api/bots"),
   dashboard: () => get("/api/dashboard"),
+  status: () => get("/api/status"),
   detail: (n: string) => get("/api/bots/" + encodeURIComponent(n)),
   create: (b: any) => send("/api/bots", "POST", b),
   patch: (n: string, b: any) => send("/api/bots/" + encodeURIComponent(n), "PATCH", b),

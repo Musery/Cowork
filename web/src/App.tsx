@@ -23,6 +23,14 @@ export default function App() {
 
   const loadBots = useCallback(async () => { const d = await api.bots(); setBots(d.bots); }, []);
   useEffect(() => { api.meta().then(setMeta); loadBots(); }, [loadBots]);
+  // 定时 + 聚焦时同步在岗状态，避免侧栏快照过期与详情不一致
+  useEffect(() => {
+    let alive = true;
+    const sync = async () => { try { const st = await api.status(); if (alive) setBots(prev => prev.map(b => st[b.name] ? { ...b, running: st[b.name].running, pid: st[b.name].pid } : b)); } catch {} };
+    sync(); const t = setInterval(sync, 4000);
+    const onFocus = () => sync(); window.addEventListener("focus", onFocus);
+    return () => { alive = false; clearInterval(t); window.removeEventListener("focus", onFocus); };
+  }, []);
 
   return (
     <Layout style={{ height: "100vh" }}>
