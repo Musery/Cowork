@@ -14,6 +14,10 @@
 ### Changed
 - 开源化：补充 MIT 许可证、社区健康文件、CI 语法校验与 Codex 开发者 Agent 配置（AGENTS.md）。
 
+### Fixed
+- `lib/engine.js`：Codex 可执行路径改为跨平台解析（优先 `npm root -g`，兼容 nvm/volta；再退回各平台常见位置），修复 macOS/Linux 因 `process.env.APPDATA` 未定义导致启动即崩。
+- `bridge.cjs`：配置文件不存在 / JSON 非法时给出友好错误并以 1 退出，不再抛原始崩栈。
+
 <!-- 发版时把 Unreleased 内容归入具体版本号，例如：
 ## [1.0.0] - YYYY-MM-DD
 -->

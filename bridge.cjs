@@ -6,7 +6,8 @@ const channels = require("./lib/channels");
 
 const cfgPath = process.argv[2];
 if (!cfgPath) { console.error("用法: node bridge.cjs <bridge.json> [--check]"); process.exit(1); }
-const CFG = JSON.parse(fs.readFileSync(cfgPath, "utf-8"));
+if (!fs.existsSync(cfgPath)) { console.error("[bridge] 找不到配置文件: " + cfgPath); process.exit(1); }
+let CFG; try { CFG = JSON.parse(fs.readFileSync(cfgPath, "utf-8")); } catch (e) { console.error("[bridge] 配置解析失败(" + path.basename(cfgPath) + "): " + e.message); process.exit(1); }
 const botDir = path.dirname(path.resolve(cfgPath));
 const platform = CFG.platform || "feishu";
 
