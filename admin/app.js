@@ -95,11 +95,21 @@ function renderHist(){
         const t=await api("/api/sessions/"+encodeURIComponent(h.sessionId)+"/turns");
         const div=document.createElement("div"); div.className="turns";
         if(!t.found) div.innerHTML='<div class="muted">未找到该会话文件（可能已清理）。</div>';
-        else div.innerHTML=(t.turns||[]).map(x=>{
-          if(x.role==="reasoning") return `<div class="turn think"><b>🧠 内部思考</b>${esc(x.text)}</div>`;
-          if(x.role==="tool") return `<div class="turn tool"><b>🔧 工具调用 · ${esc(x.tool)}</b>${esc(JSON.stringify(x.args||"").slice(0,400))}</div>`;
-          if(x.role==="user") return `<div class="turn u"><b>👤 用户</b>${esc(x.text)}</div>`;
-          return `<div class="turn a"><b>🤖 回复</b>${esc(x.text)}</div>`; }).join("")||'<div class="muted">暂无可展示的中间步骤。</div>';
+        else {
+          const all=(t.turns||[]);
+          const renderTurn=x=>{
+            if(x.role==="reasoning") return `<div class="turn think"><b>🧠 内部思考</b><details><summary class="muted">展开思考</summary><div>${esc(x.text)}</div></details></div>`;
+            if(x.role==="tool") return `<div class="turn tool"><b>🔧 工具调用 · ${esc(x.tool)}</b><details><summary class="muted">展开参数</summary><div>${esc(JSON.stringify(x.args||"").slice(0,1200))}</div></details></div>`;
+            if(x.role==="user") return `<div class="turn u"><b>👤 用户</b>${esc(x.text)}</div>`;
+            return `<div class="turn a"><b>🤖 回复</b>${esc(x.text)}</div>`;
+          };
+          if(!all.length) div.innerHTML='<div class="muted">暂无可展示的中间步骤。</div>';
+          else {
+            const LIM=12, recent=all.slice(-LIM).reverse(), older=all.length-LIM;
+            div.innerHTML=(older>0?`<button class="link load-older">▸ 展开更早的 ${older} 条（最新在上）</button>`:"")+recent.map(renderTurn).join("");
+            const lb=div.querySelector(".load-older"); if(lb) lb.onclick=()=>{ div.innerHTML=all.slice().reverse().map(renderTurn).join(""); };
+          }
+        }
         card.appendChild(div); more.textContent="收起工作日志 ▴";
       };
       card.appendChild(more);
