@@ -73,7 +73,7 @@ async function select(name){
   $("#c-reasoning").value=c.reasoningEffort||"low";
   renderMcps(c.enabledMcps||[]);
   renderSkills(c.enabledSkills||[]);
-  setCfg(c); window._hist=d.history||[]; renderHist();
+  setCfg(c); window._wl=[]; renderHist();
   window._sched=c.schedules||[]; renderSched();
   await refresh(); switchTab("cfg");
 }
@@ -82,42 +82,22 @@ function setCfg(c){ const ok=!!(c.appId&&String(c.appId).startsWith("cli_")&&!St
   $("#cfg-hint").innerHTML= ok? "工牌就绪。确认平台后台已开启机器人能力、事件推送（飞书＝长连接）、并已发布版本，然后点「上岗」。" : "还差接入工牌（App ID / Secret）。到平台开放后台复制过来。";
 }
 function renderHist(){
-  const box=$("#hist-list"), H=(window._hist||[]).slice().reverse(); // 时间顺序：旧在上、最新在下
-  if(!H.length){ box.innerHTML='<div class="empty-state"><div class="big">🗂️</div>还没有工作记录。<br>员工上岗后，在群里 @ 它，问答与🧠工作日志会实时出现在这里。</div>'; return; }
-  box.innerHTML="";
-  for(const h of H){
-    const card=document.createElement("div"); card.className="h-card";
-    card.innerHTML=`<div class="h-in">👤 ${esc(h.input)}</div><div class="h-out">🤖 ${esc(h.output)}</div><div class="h-meta muted">${new Date(h.ts).toLocaleString()} · 会话 ${(esc(h.chatId||"")).slice(-8)} · ${((h.elapsedMs||0)/1000).toFixed(1)}s</div>`;
-    if(h.sessionId){
-      const more=document.createElement("button"); more.className="link"; more.textContent="展开工作日志 ▾";
-      more.onclick=async()=>{
-        const ex=card.querySelector(".turns"); if(ex){ ex.classList.toggle("hidden"); more.textContent=ex.classList.contains("hidden")?"展开工作日志 ▾":"收起工作日志 ▴"; return; }
-        const t=await api("/api/sessions/"+encodeURIComponent(h.sessionId)+"/turns");
-        const div=document.createElement("div"); div.className="turns";
-        if(!t.found) div.innerHTML='<div class="muted">未找到该会话文件（可能已清理）。</div>';
-        else {
-          const all=(t.turns||[]);
-          const renderTurn=x=>{
-            if(x.role==="reasoning") return `<div class="turn think"><b>🧠 内部思考</b><details><summary class="muted">展开思考</summary><div>${esc(x.text)}</div></details></div>`;
-            if(x.role==="tool") return `<div class="turn tool"><b>🔧 工具调用 · ${esc(x.tool)}</b><details><summary class="muted">展开参数</summary><div>${esc(JSON.stringify(x.args||"").slice(0,1200))}</div></details></div>`;
-            if(x.role==="user") return `<div class="turn u"><b>👤 用户</b>${esc(x.text)}</div>`;
-            return `<div class="turn a"><b>🤖 回复</b>${esc(x.text)}</div>`;
-          };
-          if(!all.length) div.innerHTML='<div class="muted">暂无可展示的中间步骤。</div>';
-          else {
-            const LIM=12, recent=all.slice(-LIM), older=all.length-LIM; // 时间顺序：旧→新
-            div.innerHTML=(older>0?`<button class="link load-older">▸ 展开更早的 ${older} 条</button>`:"")+recent.map(renderTurn).join("");
-            const lb=div.querySelector(".load-older"); if(lb) lb.onclick=()=>{ div.innerHTML=all.map(renderTurn).join(""); scrollHistBottom(); };
-          }
-        }
-        card.appendChild(div); more.textContent="收起工作日志 ▴";
-      };
-      card.appendChild(more);
-    }
-    box.appendChild(card);
-  }
+  const box=$("#hist-list"), L=window._wl||[];
+  const total=L.reduce((n,s)=>n+((s.turns||[]).length),0);
+  if(!total){ box.innerHTML='<div class="empty-state"><div class="big">🗂️</div>还没有工作日志。<br>员工上岗后在群里 @ 它，思考与工具步骤会实时汇聚成这里的时间线。</div>'; return; }
+  box.innerHTML=L.map(sess=>{
+    const head=`<div class="wl-head"><span class="wl-chat">会话 ···${esc((sess.chatId||"").slice(-6))}</span><span class="wl-time">${sess.lastTs?new Date(sess.lastTs).toLocaleString():""}</span></div>`;
+    const flow=(sess.turns||[]).map(turnHtml).join("");
+    return `<div class="wl-session">${head}<div class="wl-flow">${flow}</div></div>`;
+  }).join("");
 }
-async function loadHist(){ if(!current)return; const d=await api("/api/bots/"+encodeURIComponent(current)+"/history"); window._hist=d.history||[]; renderHist(); scrollHistBottom(); }
+function turnHtml(x){
+  if(x.role==="reasoning") return `<div class="wl-turn think"><span class="wl-ico">🧠</span><div class="wl-main"><details><summary>内部思考</summary><div class="wl-text">${esc(x.text)}</div></details></div></div>`;
+  if(x.role==="tool") return `<div class="wl-turn tool"><span class="wl-ico">🔧</span><div class="wl-main"><details><summary>工具调用 · ${esc(x.tool||"")}</summary><div class="wl-text mono">${esc(JSON.stringify(x.args||""))}</div></details></div></div>`;
+  if(x.role==="user") return `<div class="wl-turn user"><span class="wl-ico">👤</span><div class="wl-main"><div class="wl-tag">用户</div><div class="wl-text">${esc(x.text)}</div></div></div>`;
+  return `<div class="wl-turn ai"><span class="wl-ico">🤖</span><div class="wl-main"><div class="wl-tag">回复</div><div class="wl-text">${esc(x.text)}</div></div></div>`;
+}
+async function loadHist(){ if(!current)return; const d=await api("/api/bots/"+encodeURIComponent(current)+"/worklog"); window._wl=d.logs||[]; renderHist(); scrollHistBottom(); }
 function scrollHistBottom(){ const m=document.querySelector(".main"); if(m) requestAnimationFrame(()=>{ m.scrollTop=m.scrollHeight; }); }
 async function loadLog(){ if(!current)return; const d=await api("/api/bots/"+encodeURIComponent(current)+"/log"); const b=$("#log-box"); b.textContent=d.log||"(暂无运行输出)"; b.scrollTop=1e9; }
 async function loadSched(){ if(!current)return; const d=await api("/api/bots/"+encodeURIComponent(current)); window._sched=(d.cfg||{}).schedules||[]; renderSched(); }

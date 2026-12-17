@@ -128,6 +128,16 @@ const server = http.createServer(async (req, res) => {
     if (mLog) { const r = procs[decodeURIComponent(mLog[1])]; return json(res, 200, { log: r ? r.log.join("").slice(-8000) : "" }); }
     const mHis = p.match(/^\/api\/bots\/([^/]+)\/history$/);
     if (mHis) return json(res, 200, { history: readHistory(decodeURIComponent(mHis[1])) });
+    const mWork = p.match(/^\/api\/bots\/([^/]+)\/worklog$/);
+    if (mWork) {
+      const name = decodeURIComponent(mWork[1]);
+      const h = readHistory(name, 100000); // 最新在前
+      const byId = {}, order = [];
+      for (const r of h) { const sid = r.sessionId; if (!sid) continue; if (!byId[sid]) { byId[sid] = { sessionId: sid, chatId: r.chatId, lastTs: r.ts }; order.push(sid); } }
+      const logs = order.map(id => byId[id]).sort((a, b) => String(a.lastTs).localeCompare(String(b.lastTs))); // 旧→新
+      for (const l of logs) { const t = engine.parseSession(l.sessionId); l.turns = (t && t.turns) || []; }
+      return json(res, 200, { logs });
+    }
     if (p === "/api/skills" && req.method === "GET") return json(res, 200, { skills: capabilities.scanSkills() });
     if (p === "/api/skills" && req.method === "POST") { const b = await readBody(req); try { capabilities.addSkill(b.id, b.content); return json(res, 200, { ok: true }); } catch (e) { return json(res, 400, { error: e.message }); } }
     const mSoul = p.match(/^\/api\/bots\/([^/]+)\/gen-soul$/);
