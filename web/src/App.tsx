@@ -35,7 +35,7 @@ export default function App() {
   return (
     <Layout style={{ height: "100vh" }}>
       <Sider width={280} theme="light" style={{ borderRight: "1px solid #eef1f6", display: "flex", flexDirection: "column" }}>
-        <div style={{ padding: 16, display: "flex", gap: 10, alignItems: "center" }}>
+        <div className="brand" onClick={() => setSelected(null)} title="返回团队总览">
           <div className="brand-logo">同</div>
           <div><div style={{ fontWeight: 700 }}>Cowork</div><div style={{ fontSize: 12, color: "#94a0b1" }}>AI 数字员工中枢</div></div>
         </div>
@@ -47,7 +47,7 @@ export default function App() {
           <Menu mode="inline" selectedKeys={selected ? [selected] : []} onClick={({ key }) => setSelected(key)} style={{ border: "none" }}
             items={bots.map(b => ({ key: b.name, icon: <RobotOutlined />, label: <Space><span>{b.name}</span><Badge status={b.running ? "processing" : "default"} text={b.running ? "在岗" : "离岗"} /></Space> }))} />
         </div>
-        <div style={{ padding: 12, borderTop: "1px solid #eef1f6", display: "flex", gap: 8 }}>
+        <div className="sider-footer">
           <Button type="text" icon={<AppstoreOutlined />} onClick={() => setShowCap(true)}>能力库</Button>
           <Button type="text" icon={<ReadOutlined />} onClick={() => setShowGuide(true)}>指南</Button>
         </div>
