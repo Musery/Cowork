@@ -84,18 +84,17 @@ function setCfg(c){ const ok=!!(c.appId&&String(c.appId).startsWith("cli_")&&!St
 function renderHist(){
   const box=$("#hist-list"), L=window._wl||[];
   const total=L.reduce((n,s)=>n+((s.turns||[]).length),0);
-  if(!total){ box.innerHTML='<div class="empty-state"><div class="big">🗂️</div>还没有工作日志。<br>员工上岗后在群里 @ 它，思考与工具步骤会实时汇聚成这里的时间线。</div>'; return; }
-  box.innerHTML=L.map(sess=>{
-    const head=`<div class="wl-head"><span class="wl-chat">会话 ···${esc((sess.chatId||"").slice(-6))}</span><span class="wl-time">${sess.lastTs?new Date(sess.lastTs).toLocaleString():""}</span></div>`;
-    const flow=(sess.turns||[]).map(turnHtml).join("");
-    return `<div class="wl-session">${head}<div class="wl-flow">${flow}</div></div>`;
-  }).join("");
+  if(!total){ box.innerHTML='<div class="empty-state"><div class="big">💬</div>还没有对话。<br>员工上岗后在群里 @ 它，对话与🧠思考会实时显示在这里。</div>'; return; }
+  box.innerHTML='<div class="chat">'+L.map(sess=>{
+    const sep=`<div class="chat-sep">${sess.lastTs?new Date(sess.lastTs).toLocaleString():"会话"} ···${esc((sess.chatId||"").slice(-6))}</div>`;
+    return sep+(sess.turns||[]).map(turnHtml).join("");
+  }).join("")+'</div>';
 }
 function turnHtml(x){
-  if(x.role==="reasoning") return `<div class="wl-turn think"><span class="wl-ico">🧠</span><div class="wl-main"><details><summary>内部思考</summary><div class="wl-text">${esc(x.text)}</div></details></div></div>`;
-  if(x.role==="tool") return `<div class="wl-turn tool"><span class="wl-ico">🔧</span><div class="wl-main"><details><summary>工具调用 · ${esc(x.tool||"")}</summary><div class="wl-text mono">${esc(JSON.stringify(x.args||""))}</div></details></div></div>`;
-  if(x.role==="user") return `<div class="wl-turn user"><span class="wl-ico">👤</span><div class="wl-main"><div class="wl-tag">用户</div><div class="wl-text">${esc(x.text)}</div></div></div>`;
-  return `<div class="wl-turn ai"><span class="wl-ico">🤖</span><div class="wl-main"><div class="wl-tag">回复</div><div class="wl-text">${esc(x.text)}</div></div></div>`;
+  if(x.role==="user") return `<div class="msg me"><div class="bubble">${esc(x.text)}</div></div>`;
+  if(x.role==="assistant") return `<div class="msg bot"><div class="ava">🤖</div><div class="bubble">${esc(x.text)}</div></div>`;
+  if(x.role==="reasoning") return `<div class="msg bot proc"><div class="ava"></div><details class="proc"><summary>🧠 思考过程</summary><div class="proc-text">${esc(x.text)}</div></details></div>`;
+  return `<div class="msg bot proc"><div class="ava"></div><details class="proc"><summary>🔧 工具 · ${esc(x.tool||"")}</summary><div class="proc-text mono">${esc(JSON.stringify(x.args||""))}</div></details></div>`;
 }
 async function loadHist(){ if(!current)return; const d=await api("/api/bots/"+encodeURIComponent(current)+"/worklog"); window._wl=d.logs||[]; renderHist(); scrollHistBottom(); }
 function scrollHistBottom(){ const m=document.querySelector(".main"); if(m) requestAnimationFrame(()=>{ m.scrollTop=m.scrollHeight; }); }
