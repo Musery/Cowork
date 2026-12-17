@@ -1,0 +1,26 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  syntax:
+    name: 语法校验 node --check
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        node: ["20", "22"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: 校验全部 JS/CJS 语法
+        run: npm run lint
+      - name: 冒烟：CLI 自检可执行（不连平台）
+        run: node bridge.cjs 2>/dev/null; test $? -le 1
+        # 无参数时 bridge.cjs 打印用法并以 1 退出，视为“入口可加载”

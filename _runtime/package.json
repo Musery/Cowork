@@ -1,0 +1,18 @@
+{
+  "name": "cowork-runtime",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cowork 运行时依赖（飞书 SDK / lark-mcp）",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"runtime 仅承载依赖，无独立测试\" && exit 0"
+  },
+  "keywords": ["cowork", "feishu", "lark", "codex"],
+  "author": "Musery",
+  "license": "MIT",
+  "type": "commonjs",
+  "dependencies": {
+    "@larksuiteoapi/lark-mcp": "^0.5.1",
+    "@larksuiteoapi/node-sdk": "^1.78.0"
+  }
+}

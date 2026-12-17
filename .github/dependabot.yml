@@ -1,0 +1,22 @@
+version: 2
+updates:
+  # 根：仅 devDependencies（本仓核心零依赖，无需生产升级）
+  - package-ecosystem: npm
+    directory: "/"
+    schedule: { interval: "weekly", day: "monday" }
+    open-pull-requests-limit: 5
+    commit-message: { prefix: "chore(deps)" }
+  - package-ecosystem: npm
+    directory: "/_runtime"
+    schedule: { interval: "weekly", day: "monday" }
+    commit-message: { prefix: "chore(deps)" }
+  - package-ecosystem: npm
+    directory: "/admin"
+    schedule: { interval: "weekly", day: "monday" }
+    # electron 升级偏激进，限制并发 PR
+    open-pull-requests-limit: 3
+    commit-message: { prefix: "chore(deps)" }
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule: { interval: "weekly", day: "monday" }
+    commit-message: { prefix: "ci" }

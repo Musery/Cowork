@@ -1,0 +1,13 @@
+# 统一换行符：仓库内以 LF 存储，避免跨平台（Windows .cmd/.vbs 与 Unix）混乱
+* text=auto eol=lf
+
+# Windows 专用脚本必须保留 CRLF，双击才能正确运行
+*.cmd   text eol=crlf
+*.vbs   text eol=crlf
+*.bat   text eol=crlf
+
+# 二进制/资源不做 diff 与换行处理
+*.png   binary
+*.jpg   binary
+*.ico   binary
+*.woff2 binary

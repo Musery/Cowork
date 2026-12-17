@@ -1,0 +1,19 @@
+# 依赖
+node_modules/
+# 运行时数据与凭证（不入库）
+**/bridge.json
+**/chat-sessions.json
+**/history.jsonl
+**/inbox.jsonl
+**/runtime.log
+**/.codex/
+capabilities.json
+# 桌面缓存 / 归档 / 截图
+admin/edge-profile/
+admin/_archive/
+*.png
+*.log
+.DS_Store
+
+# 调试脚本
+*.ps1

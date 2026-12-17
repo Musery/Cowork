@@ -1,0 +1,45 @@
+{
+  "name": "cowork",
+  "version": "1.0.0",
+  "private": true,
+  "description": "AI 数字员工编排中枢 —— 把任意 IM 机器人接入 Codex，形成可雇佣、可编排、可管理的 AI 数字员工团队。",
+  "license": "MIT",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=20"
+  },
+  "author": "Musery",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Musery/Cowork.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Musery/Cowork/issues"
+  },
+  "homepage": "https://github.com/Musery/Cowork#readme",
+  "keywords": [
+    "codex",
+    "ai-agent",
+    "digital-employee",
+    "im-bot",
+    "orchestration",
+    "feishu",
+    "lark",
+    "automation"
+  ],
+  "files": [
+    "lib",
+    "bridge.cjs",
+    "gen-bot.cjs",
+    "gen-reverse.cjs",
+    "admin",
+    "README.md",
+    "ARCHITECTURE.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "start": "node admin/launcher.js",
+    "check": "node bridge.cjs",
+    "lint": "node scripts/lint.mjs"
+  }
+}

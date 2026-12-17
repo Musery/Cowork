@@ -1,0 +1,29 @@
+name: "🔌 新 IM 平台接入 Channel Request"
+description: "申请/认领接入钉钉、企业微信等新渠道"
+labels: ["channel", "good first issue"]
+body:
+  - type: input
+    id: platform
+    attributes:
+      label: 平台名称
+      placeholder: 钉钉 / 企业微信 / Slack ……
+    validations: { required: true }
+  - type: textarea
+    id: api
+    attributes:
+      label: 长连接 / 回调方式
+      description: 该平台的消息接收与发送机制（websocket 长连接 / webhook 回调 / 轮询）
+    validations: { required: true }
+  - type: checkboxes
+    id: contract
+    attributes:
+      label: 契约确认（对照 lib/channels/base.js）
+      options:
+        - label: 可实现 static check(cfg) 依赖自检
+          required: true
+        - label: 可实现 start(onMessage) 并归一为 {chatId,senderId,text,messageId,raw}
+          required: true
+        - label: 可实现 send(chatId, text)
+          required: true
+        - label: 可实现 stop()
+          required: true

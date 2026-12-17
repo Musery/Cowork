@@ -1,0 +1,30 @@
+name: "✨ 功能建议 Feature Request"
+description: "提出一个新想法或能力"
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 想解决的问题
+      description: 这个功能背后的真实需求/痛点是什么
+      placeholder: 现在接一个新 IM 平台要改多处……
+    validations: { required: true }
+  - type: textarea
+    id: solution
+    attributes:
+      label: 期望的方案
+      description: 你设想的实现方式（可具体到接口/交互）
+    validations: { required: true }
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 备选方案
+      description: 考虑过的其它做法及其不足
+  - type: checkboxes
+    id: scope
+    attributes:
+      label: 影响范围
+      options:
+        - label: 涉及新增 IM 渠道（应只改 lib/channels/）
+        - label: 涉及管理台 admin/
+        - label: 涉及核心 lib/（请说明为何不能只在渠道层解决）

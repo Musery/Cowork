@@ -1,0 +1,20 @@
+{
+  "name": "cowork-admin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Cowork 桌面管理台（零依赖后端 + Web UI）",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron ."
+  },
+  "author": "Musery",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Musery/Cowork.git",
+    "directory": "admin"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0"
+  }
+}
