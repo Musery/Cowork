@@ -1,15 +1,17 @@
-import { useCallback, useEffect, useState } from "react";
-import { Layout, Menu, Button, Badge, Space } from "antd";
+import { lazy, Suspense, useCallback, useEffect, useState } from "react";
+import { Layout, Menu, Button, Badge, Space, Spin } from "antd";
 import { PlusOutlined, AppstoreOutlined, ReadOutlined, RobotOutlined } from "@ant-design/icons";
 import { api } from "./api";
 import type { Meta, Bot } from "./types";
-import Dashboard from "./pages/Dashboard";
-import EmployeeDetail from "./pages/EmployeeDetail";
-import HireModal from "./components/HireModal";
-import CapabilityDrawer from "./components/CapabilityDrawer";
-import GuideModal from "./components/GuideModal";
+
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const EmployeeDetail = lazy(() => import("./pages/EmployeeDetail"));
+const HireModal = lazy(() => import("./components/HireModal"));
+const CapabilityDrawer = lazy(() => import("./components/CapabilityDrawer"));
+const GuideModal = lazy(() => import("./components/GuideModal"));
 
 const { Sider, Content } = Layout;
+const Fallback = <div style={{ padding: 60, textAlign: "center" }}><Spin /></div>;
 
 export default function App() {
   const [meta, setMeta] = useState<Meta | null>(null);
@@ -43,13 +45,17 @@ export default function App() {
         </div>
       </Sider>
       <Content style={{ overflowY: "auto", background: "#f4f6fa" }}>
-        {selected
-          ? <EmployeeDetail name={selected} meta={meta} onReload={loadBots} onDeleted={() => { setSelected(null); loadBots(); }} />
-          : <Dashboard meta={meta} bots={bots} onOpen={setSelected} onHire={() => setShowHire(true)} />}
+        <Suspense fallback={Fallback}>
+          {selected
+            ? <EmployeeDetail name={selected} meta={meta} onReload={loadBots} onDeleted={() => { setSelected(null); loadBots(); }} />
+            : <Dashboard meta={meta} bots={bots} onOpen={setSelected} onHire={() => setShowHire(true)} />}
+        </Suspense>
       </Content>
-      <HireModal open={showHire} onClose={() => setShowHire(false)} meta={meta} onCreated={(n) => { loadBots(); setShowHire(false); setSelected(n); }} />
-      <CapabilityDrawer open={showCap} onClose={() => setShowCap(false)} />
-      <GuideModal open={showGuide} onClose={() => setShowGuide(false)} />
+      <Suspense fallback={null}>
+        <HireModal open={showHire} onClose={() => setShowHire(false)} meta={meta} onCreated={(n) => { loadBots(); setShowHire(false); setSelected(n); }} />
+        {showCap && <CapabilityDrawer open onClose={() => setShowCap(false)} />}
+        {showGuide && <GuideModal open onClose={() => setShowGuide(false)} />}
+      </Suspense>
     </Layout>
   );
 }
