@@ -24,6 +24,7 @@
 - 新增 macOS/Linux 启动器 `admin/start-console.command` / `admin/start-console.sh`；`.gitattributes` 对其强制 LF；README 安装/启动章节改为跨平台说明。
 - 管理台「工作计划」：切到该标签时重新拉取 `cfg.schedules`（此前只在打开员工详情时加载一次快照，导致对话新建的计划不显示）。
 - 飞书渠道：新增「上岗时间闸门」，跳过 `create_time` 早于上岗时刻的过期/补发消息，避免 下岗→上岗 后重放离线期间的旧消息（兼容毫秒/秒两种时间戳）。
+- 对话式工作计划：`persistSchedules` 增加按 (chatId+cron+prompt) 的幂等去重，修复 Codex `resume` 回显旧 `[[SCHEDULE]]` 标记 / 消息重投 / 同回复重复标记导致的「同一个工作计划出现多条」。
 
 <!-- 发版时把 Unreleased 内容归入具体版本号，例如：
 ## [1.0.0] - YYYY-MM-DD
