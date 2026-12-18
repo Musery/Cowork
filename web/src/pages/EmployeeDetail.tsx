@@ -17,6 +17,7 @@ export default function EmployeeDetail({ name, meta, onReload, onDeleted }: { na
       role: d.cfg.role, department: d.cfg.department, model: d.cfg.model, sandbox: d.cfg.sandbox || "workspace-write",
       reasoningEffort: d.cfg.reasoningEffort || "low", appId: d.cfg.appId, appSecret: d.cfg.appSecret, soul: d.cfg.soul,
       allowedUsers: (d.cfg.allowedUsers || []).join(", "), enabledMcps: d.cfg.enabledMcps || [], enabledSkills: d.cfg.enabledSkills || [],
+      relayConfirm: (d.cfg.relayConfirm || []).join(", "), relayCancel: (d.cfg.relayCancel || []).join(", "),
     });
   }, [name, form]);
 
@@ -30,7 +31,9 @@ export default function EmployeeDetail({ name, meta, onReload, onDeleted }: { na
   const save = async () => {
     const v = await form.validateFields();
     const allowedUsers = String(v.allowedUsers || "").split(",").map((s: string) => s.trim()).filter(Boolean);
-    await api.patch(name, { role: v.role, department: v.department, model: v.model, sandbox: v.sandbox, reasoningEffort: v.reasoningEffort, appId: v.appId, appSecret: v.appSecret, soul: v.soul, allowedUsers, enabledMcps: v.enabledMcps, enabledSkills: v.enabledSkills });
+    const relayConfirm = String(v.relayConfirm || "").split(",").map((x: string) => x.trim()).filter(Boolean);
+    const relayCancel = String(v.relayCancel || "").split(",").map((x: string) => x.trim()).filter(Boolean);
+    await api.patch(name, { role: v.role, department: v.department, model: v.model, sandbox: v.sandbox, reasoningEffort: v.reasoningEffort, appId: v.appId, appSecret: v.appSecret, soul: v.soul, allowedUsers, relayConfirm, relayCancel, enabledMcps: v.enabledMcps, enabledSkills: v.enabledSkills });
     message.success("档案已保存"); load(); onReload();
   };
   const toggle = async () => {
@@ -102,6 +105,8 @@ function ProfileForm({ form, caps, onSave, onGenSoul, busy }: any) {
         <Select options={[{ value: "low", label: "low · 快速不发散（默认）" }, { value: "medium", label: "medium · 均衡" }, { value: "high", label: "high · 深度思考" }]} />
       </Form.Item>
       <Form.Item name="allowedUsers" label="授权用户 ID（逗号分隔；留空＝拒绝所有人；* ＝全员）"><Input placeholder="用户ID_1, 用户ID_2" /></Form.Item>
+      <Form.Item name="relayConfirm" label="协作确认词（逗号分隔，留空用默认：同意,确认,可以…）"><Input placeholder="同意, 确认, 可以" /></Form.Item>
+      <Form.Item name="relayCancel" label="协作取消词（逗号分隔，留空用默认：取消,不用,驳回…）"><Input placeholder="取消, 不用, 驳回" /></Form.Item>
       <Form.Item name="enabledMcps" label="启用能力（MCP）"><Select mode="multiple" placeholder="从能力库选择" options={caps.mcps.map((m: any) => ({ value: m.id, label: m.label || m.id }))} /></Form.Item>
       <Form.Item name="enabledSkills" label="建议技能（Skill）"><Select mode="multiple" placeholder="选择技能" options={(caps.skills || []).map((s: any) => ({ value: s.id, label: s.name || s.id }))} /></Form.Item>
       <Form.Item name="soul" label={<Space>灵魂设定 Soul <Button size="small" type="link" onClick={onGenSoul} disabled={busy}>✨ AI 生成草案</Button></Space>}>
