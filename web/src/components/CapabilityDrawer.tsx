@@ -3,7 +3,7 @@ import { Drawer, Table, Button, Space, Modal, Form, Input, Select, App as AntApp
 import { api } from "../api";
 import type { Capabilities, Mcp } from "../types";
 
-type AuthMode = "none" | "token" | "oauth";
+type AuthMode = "token" | "oauth";
 const isToken = (m: Mcp) => m.authMode === "token" || (m.headers && !!m.headers.Authorization);
 
 export default function CapabilityDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -12,20 +12,20 @@ export default function CapabilityDrawer({ open, onClose }: { open: boolean; onC
   const [editing, setEditing] = useState<Mcp | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [form] = Form.useForm();
-  const mode: AuthMode = Form.useWatch("mode", form) || "none";
+  const mode: AuthMode = Form.useWatch("mode", form) || "token";
 
   const load = async () => setCaps(await api.capabilities());
   useEffect(() => { if (open) load(); }, [open]);
   const saveAll = async (next: Capabilities) => { await api.saveCapabilities(next); setCaps(next); };
 
-  const openAdd = () => { setIsNew(true); setEditing({ id: "", type: "stdio" }); form.resetFields(); form.setFieldsValue({ type: "stdio", mode: "none" }); };
+  const openAdd = () => { setIsNew(true); setEditing({ id: "", type: "stdio" }); form.resetFields(); form.setFieldsValue({ type: "stdio", mode: "token" }); };
   const openEdit = (m: Mcp) => {
     setIsNew(false); setEditing(m);
     const auth = (m.headers && m.headers.Authorization) || "";
     form.setFieldsValue({
       ...m,
-      mode: m.authMode === "oauth" || m.auth === "oauth" ? "oauth" : auth ? "token" : "none",
-      args: (m.args || []).join(" "), envText: kvToText(m.env),
+      mode: m.authMode === "oauth" || m.auth === "oauth" ? "oauth" : "token",
+      args: (m.args || []).join(" "),
       token: auth.replace(/^Bearer\s+/i, ""),
     });
   };
@@ -34,7 +34,7 @@ export default function CapabilityDrawer({ open, onClose }: { open: boolean; onC
     const v = await form.validateFields();
     const mcp: Mcp = {
       id: v.id, label: v.label, type: v.type, url: v.url, command: v.command,
-      args: v.args ? String(v.args).split(/\s+/).filter(Boolean) : [], env: parseKv(v.envText), desc: v.desc,
+      args: v.args ? String(v.args).split(/\s+/).filter(Boolean) : [], desc: v.desc,
       authMode: v.type === "http" ? v.mode : undefined,
       auth: v.type === "http" && v.mode === "oauth" ? "oauth" : undefined,
       headers: v.type === "http" && v.mode === "token" && v.token ? { Authorization: authValue(v.token) } : undefined,
@@ -74,7 +74,6 @@ export default function CapabilityDrawer({ open, onClose }: { open: boolean; onC
               <Form.Item name="url" label="URL" rules={[{ required: true }]}><Input placeholder="https://.../mcp" /></Form.Item>
               <Form.Item name="mode" label="鉴权方式">
                 <Select options={[
-                  { value: "none", label: "无需鉴权" },
                   { value: "token", label: "令牌 Token（粘贴即自动加 Bearer）" },
                   { value: "oauth", label: "OAuth 2.1（浏览器授权）" },
                 ]} />
@@ -95,7 +94,6 @@ export default function CapabilityDrawer({ open, onClose }: { open: boolean; onC
             </>
           )}</Form.Item>
 
-          <Form.Item name="envText" label="环境变量（每行 KEY=VALUE）"><Input.TextArea rows={2} placeholder={"API_KEY=xxx"} /></Form.Item>
           <Form.Item name="desc" label="说明"><Input placeholder="这个能力做什么" /></Form.Item>
         </Form>
       </Modal>
@@ -103,14 +101,6 @@ export default function CapabilityDrawer({ open, onClose }: { open: boolean; onC
   );
 }
 
-function parseKv(text?: string): Record<string, string> {
-  const out: Record<string, string> = {};
-  String(text || "").split("\n").forEach(line => { const i = line.indexOf("="); if (i > 0) out[line.slice(0, i).trim()] = line.slice(i + 1).trim(); });
-  return out;
-}
-function kvToText(obj?: Record<string, string>): string {
-  return Object.entries(obj || {}).map(([k, v]) => `${k}=${v}`).join("\n");
-}
 function authValue(raw: string): string {
   let t = raw.trim();
   const line = t.split("\n").map(x => x.trim()).find(x => /^authorization\b/i.test(x) || /^bearer\b/i.test(x)) || t;

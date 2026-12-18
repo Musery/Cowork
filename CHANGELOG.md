@@ -30,6 +30,10 @@
 - 对话智能上下文注入（`lib/bot.js`）：每轮对话把「身份 + 已登记的定时计划 + 防重复规则」作为系统提示前缀发给模型，让数字员工自知哪些计划已存在，从源头减少重复登记与 `[[SCHEDULE]]` 回显（与持久化去重形成双保险）。
 
 ### Changed
+- 能力库 MCP 表单进一步最简化：删除「无需鉴权」选项（默认令牌/OAuth 二选一）与「环境变量（KEY=VALUE）」框，连带清理无用代码。
+- **修复 MCP OAuth 授权「有提示无窗口」**（`server/index.js`）：`codex mcp login <名字>` 只认全局配置，
+  找不到本项目生成的项目级 server，原 `stdio:ignore + detached` 又把报错吞掉，导致静默假成功。
+  改为用 `-c` 内联把 `url/auth` 直接喂给 login，并捕获子进程输出：成功才提示去浏览器，失败如实返回错误。
 - **能力库鉴权进一步最简化**：彻底移除「高级」折叠、自定义请求头、Bearer 环境变量、认证页地址、OAuth 登出等可选项。http 型 MCP 仅保留「鉴权方式」三选一（无需 / 令牌 / OAuth）+ 一个令牌粘贴框；不再向 Codex 输出 `bearer_token_env_var`/`env_http_headers`，不再提供登出入口。贯彻「能不配就不配」。
 - **能力库鉴权 UI 简化**（`web/CapabilityDrawer`）：http 型 MCP 改为单一「鉴权方式」下拉（无需鉴权 / 令牌 Token / OAuth 2.1），选「令牌」即出现一个粘贴框，保存时自动拼成 `Authorization: Bearer <token>`；自定义请求头、环境变量类令牌等收纳进「高级」折叠区。移除生僻的 `chatgpt` 鉴权选项。
 ### Changed

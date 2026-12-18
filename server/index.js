@@ -109,11 +109,16 @@ app.post("/api/capabilities/:id/oauth", (req, res) => {
   if (!m) return res.status(404).json({ error: "MCP 不存在" });
   if (!m.url) return res.status(400).json({ error: "仅远程 URL 型 MCP 支持 OAuth" });
   const cwd = mcpCwdFor(id);
-  try {
-    const p = spawn(NODE, [engine.CXJS, "mcp", "login", id], { cwd, detached: process.platform !== "win32", stdio: "ignore", windowsHide: true });
-    p.on("error", () => {}); p.unref();
-    res.json({ ok: true, cwd, msg: "已发起 OAuth 授权，请在弹出的浏览器中完成登录" });
-  } catch (e) { res.status(500).json({ error: e.message }); }
+  // codex mcp login 只认全局 ~/.codex/config.toml；本项目 server 是项目级配置，
+  // 故用 -c 内联覆盖把 url/auth 直接喂给它，login 才能定位到该 server 并拉起浏览器。
+  const ov = ["-c", `mcp_servers.${id}.url=${JSON.stringify(m.url)}`, "-c", `mcp_servers.${id}.auth=${JSON.stringify(m.auth || "oauth")}`];
+  const child = spawn(NODE, [engine.CXJS, "mcp", "login", id, ...ov], { cwd, detached: process.platform !== "win32", windowsHide: true });
+  let out = ""; child.stdout.on("data", d => out += d); child.stderr.on("data", d => out += d); child.on("error", () => {});
+  const timer = setTimeout(() => { engine.killTree(child.pid); if (!res.headersSent) res.status(504).json({ error: "OAuth 进程无响应，请检查网络或该服务是否支持 OAuth" }); }, 12000);
+  child.on("exit", code => { clearTimeout(timer); if (res.headersSent) return;
+    if (code === 0) res.json({ ok: true, msg: "已发起 OAuth 授权，请在弹出的浏览器中完成登录" });
+    else res.status(502).json({ error: "OAuth 启动失败：" + ((out.trim().split("\n").pop() || ("exit " + code)).slice(0, 200)) });
+  });
 });
 
 
