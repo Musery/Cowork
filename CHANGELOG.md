@@ -6,6 +6,7 @@
 ## [Unreleased]
 
 ### Added
+- **飞书富文本与文件收发**（`lib/channels/feishu.js`）：入站 post/image/file 归一为 Markdown/本地文件（下载到 `codexCwd/uploads/`），出站命中 Markdown 发 interactive 富文本卡片；新增 `sendFile()` 上传并发送文件，缺 `im:resource` 权限时回中文提示。编排层新增 `[[FILE path="…"]]` 标记：模型给出本地路径后由 `lib/bot.js:deliverFiles` 经渠道发出（`base.js` 加 `supportsRich`/`sendFile` 桩，渠道无关）。
 - **数字员工自我学习（自动沉淀技能与记忆）**：对话中模型发出隐藏标记 SKILL/MEMORY（与 SCHEDULE 同款机制），系统解析并对用户不可见地剥离持久化；技能写入 ~/.codex/skills（Codex 自动发现），记忆写入各员工 memory.jsonl（去重），下一轮对话自动回灌进上下文，形成越用越聪明闭环（lib/bot.js + lib/store.js + server/index.js）。能力库技能列表改为实时扫描，自主创建技能管理台可见；memory.jsonl 已 gitignore。
 - **对话上下文自动注入已启用的 MCP**（`lib/bot.js`）：数字员工每轮对话的系统提示带上「已启用 MCP 服务名 + 可用工具清单」，
   模型据此直接回答“我有哪些 MCP/工具”，不必再去翻 `config.toml`。工具名来自 `/tools` 探测后的本地缓存 `mcp.toolNames`（核心层零网络）。

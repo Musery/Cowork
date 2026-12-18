@@ -162,7 +162,7 @@ app.post("/api/bots", (req, res) => {
   const newCfg = { platform, role: b.role || "", department: b.department || "", soul: b.soul || DEFAULT_SOUL, appId: b.appId || "cli_填工牌AppID", appSecret: b.appSecret || "填AppSecret", codexCwd: dir, model: b.model || "", sandbox: b.sandbox || "workspace-write", allowedUsers: b.allowedUsers || [], enabledMcps: b.enabledMcps || [], reasoningEffort: b.reasoningEffort || "low", schedules: [] };
   writeCfg(b.name, newCfg);
   fs.writeFileSync(path.join(dir, "AGENTS.md"), buildAgentsMd(b.name, newCfg));
-  fs.writeFileSync(path.join(dir, ".gitignore"), "bridge.json\nchat-sessions.json\nruntime.log\n");
+  fs.writeFileSync(path.join(dir, ".gitignore"), "bridge.json\nchat-sessions.json\nruntime.log\nuploads/\nmemory.jsonl\n");
   res.json({ ok: true, name: b.name });
 });
 app.get("/api/bots/:name", (req, res) => {
