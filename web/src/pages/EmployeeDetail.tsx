@@ -51,7 +51,7 @@ export default function EmployeeDetail({ name, meta, onReload, onDeleted }: { na
     Modal.confirm({ title: "改名", content: <Input defaultValue={name} onChange={e => (val = e.target.value)} />, onOk: async () => { await api.rename(name, val); onDeleted(); } });
   };
   const del = async () => { await api.del(name); message.success("已解雇"); onDeleted(); };
-  const reset = async () => { await api.reset(name); message.success("上下文已重置"); load(); };
+  const reset = async () => { await api.reset(name); message.success("上下文已重置，记忆与技能保留"); load(); };
 
   return (
     <div style={{ padding: 24, maxWidth: 1080, margin: "0 auto" }}>

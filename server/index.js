@@ -212,6 +212,7 @@ app.post("/api/bots/:name/rename", (req, res) => {
   const cfg = readCfg(nn) || {}; cfg.codexCwd = nw; writeCfg(nn, cfg);
   res.json({ ok: true, name: nn });
 });
+// reset clears session/chat/history/inbox only; self-learned memory.jsonl + global skills are intentionally preserved.
 app.post("/api/bots/:name/reset", (req, res) => {
   const dir = path.join(ROOT, req.params.name); if (!fs.existsSync(dir)) return res.status(404).json({ error: "不存在" });
   try {
