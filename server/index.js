@@ -57,6 +57,17 @@ function historyStats(name) {
   let lastTs = null; try { lastTs = JSON.parse(lastLine).ts || null; } catch {}
   return { count, lastTs };
 }
+const dashCache = new Map(); // name -> { mtime, ymd, count, today, chats:Set } 按文件 mtime 增量缓存
+function botHistoryAgg(name) {
+  const f = path.join(ROOT, name, "history.jsonl");
+  let mtime = 0; try { mtime = fs.statSync(f).mtimeMs; } catch { return { count: 0, today: 0, chats: new Set() }; }
+  const ymd = new Date().toISOString().slice(0, 10);
+  const c = dashCache.get(name);
+  if (c && c.mtime === mtime && c.ymd === ymd) return c; // 文件未变且同一天 → 复用
+  let count = 0, today = 0; const chats = new Set();
+  for (const line of fs.readFileSync(f, "utf8").split("\n")) { if (!line) continue; let r; try { r = JSON.parse(line); } catch { continue; } count++; if (r.chatId) chats.add(r.chatId); if (String(r.ts || "").slice(0, 10) === ymd) today++; }
+  const agg = { mtime, ymd, count, today, chats }; dashCache.set(name, agg); return agg;
+}
 function botStatus(name) { const r = procs[name]; return r && r.status === "running" ? { running: true, pid: r.pid, uptime: Date.now() - r.startedAt } : { running: false, pid: r ? r.pid : null }; }
 function startBot(name) {
   if (procs[name] && procs[name].status === "running") return { ok: false, msg: "已在运行" };
@@ -105,8 +116,7 @@ app.get("/api/status", (_req, res) => {
 });
 app.get("/api/dashboard", (_req, res) => {
   const all = botDirs(); let records = 0, today = 0; const chats = new Set();
-  const ymd = new Date().toISOString().slice(0, 10);
-  for (const nm of all) { const h = readHistory(nm, 100000); records += h.length; for (const r of h) { if (r.chatId) chats.add(r.chatId); if (String(r.ts || "").slice(0, 10) === ymd) today++; } }
+  for (const nm of all) { const a = botHistoryAgg(nm); records += a.count; today += a.today; for (const cid of a.chats) chats.add(cid); }
   const onDuty = all.filter(nm => procs[nm] && procs[nm].status === "running").length;
   res.json({ total: all.length, onDuty, records, today, activeChats: chats.size });
 });

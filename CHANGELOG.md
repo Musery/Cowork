@@ -6,6 +6,9 @@
 ## [Unreleased]
 
 ### Added
+- **按会话并发处理**（`lib/bot.js`）：消息队列由全局串行改为**按 chatId 分桶**——同一会话仍有序，不同会话并行，不再因一个长对话阻塞其它会话。
+- **`/stop` 中断**（`lib/bot.js` + `lib/engine.js`）：新增 `engine.abort(key)` 按会话 kill 正在运行的 Codex 子进程；群里发 `/stop` 立即中断当前处理并抑制其后答案。
+- **接力确认词可配置**（`bridge.json: relayConfirm / relayCancel` + 档案表单）：默认 同意/取消 等，可按员工自定义触发词，确认提示语随配置显示。
 - 管理台整体重构为 **React + TypeScript + Vite + Ant Design**（`web/`）+ **Express** 后端（`server/`）：
   团队总览、员工详情（岗位档案 / 工作记录聊天窗口 / 工作计划 / 运行状态）、能力库抽屉、招聘与指南弹窗、跨平台统一入口 `scripts/cowork.js`（start/stop/dev/build/server/new/check/lint）。
   核心运行时 `lib/` 与 `bridge.cjs` 保持零依赖不变；废弃原 `admin/` 原生前端。
@@ -19,6 +22,7 @@
 - 对话智能上下文注入（`lib/bot.js`）：每轮对话把「身份 + 已登记的定时计划 + 防重复规则」作为系统提示前缀发给模型，让数字员工自知哪些计划已存在，从源头减少重复登记与 `[[SCHEDULE]]` 回显（与持久化去重形成双保险）。
 
 ### Changed
+- `/api/dashboard` 改为**按 history 文件 mtime 增量缓存**（`botHistoryAgg`），未变动的员工不再每次全量解析。
 - 代码优化：`lib/bot.js` 协作待确认 `pending` 增加 10 分钟 TTL 过期（防陈旧请求常驻与误触发）；`lib/roster.js` 的 `listEmployees` 加 1.5s 短缓存，避免每条消息全量读盘解析各员工 `bridge.json`。
 - 数字员工协作规范强化（`buildAgentsMd`）：明确要求**优先独立完成任务**、**确需协助先向老板请示确认后再 @ 同事**、**禁止无谓往返**；不再鼓励随手 @。
 - 修复总览卡片：长岗位名不再溢出压住右侧「在岗」状态胶囊——标题文字块加 `min-width:0` + 省略号截断。
