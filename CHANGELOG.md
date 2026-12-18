@@ -26,6 +26,9 @@
 - 对话智能上下文注入（`lib/bot.js`）：每轮对话把「身份 + 已登记的定时计划 + 防重复规则」作为系统提示前缀发给模型，让数字员工自知哪些计划已存在，从源头减少重复登记与 `[[SCHEDULE]]` 回显（与持久化去重形成双保险）。
 
 ### Changed
+### Changed
+- `scripts/cowork.js`：`start` 改为**真正的重启**——启动前自动检测并关闭旧后端（跨平台精确按端口/进程匹配，不误伤其它 node），不再因重复启动叠加多实例或端口占用；`stop` 同步收敛为同一精确杀逻辑（Win 不再 `taskkill /IM node.exe`）。
+
 - `/api/dashboard` 改为**按 history 文件 mtime 增量缓存**（`botHistoryAgg`），未变动的员工不再每次全量解析。
 - 代码优化：`lib/bot.js` 协作待确认 `pending` 增加 10 分钟 TTL 过期（防陈旧请求常驻与误触发）；`lib/roster.js` 的 `listEmployees` 加 1.5s 短缓存，避免每条消息全量读盘解析各员工 `bridge.json`。
 - 数字员工协作规范强化（`buildAgentsMd`）：明确要求**优先独立完成任务**、**确需协助先向老板请示确认后再 @ 同事**、**禁止无谓往返**；不再鼓励随手 @。
