@@ -30,6 +30,7 @@
 - 对话智能上下文注入（`lib/bot.js`）：每轮对话把「身份 + 已登记的定时计划 + 防重复规则」作为系统提示前缀发给模型，让数字员工自知哪些计划已存在，从源头减少重复登记与 `[[SCHEDULE]]` 回显（与持久化去重形成双保险）。
 
 ### Changed
+- **能力库鉴权 UI 简化**（`web/CapabilityDrawer`）：http 型 MCP 改为单一「鉴权方式」下拉（无需鉴权 / 令牌 Token / OAuth 2.1），选「令牌」即出现一个粘贴框，保存时自动拼成 `Authorization: Bearer <token>`；自定义请求头、环境变量类令牌等收纳进「高级」折叠区。移除生僻的 `chatgpt` 鉴权选项。
 ### Changed
 - `scripts/cowork.js`：`start` 改为**真正的重启**——启动前自动检测并关闭旧后端（跨平台精确按端口/进程匹配，不误伤其它 node），不再因重复启动叠加多实例或端口占用；`stop` 同步收敛为同一精确杀逻辑（Win 不再 `taskkill /IM node.exe`）。
 
