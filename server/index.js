@@ -173,6 +173,7 @@ app.get("/api/bots/:name", (req, res) => {
 app.patch("/api/bots/:name", (req, res) => {
   const name = req.params.name; const cfg = readCfg(name); if (!cfg) return res.status(404).json({ error: "不存在" });
   Object.assign(cfg, req.body || {}); writeCfg(name, cfg);
+  try{ fs.writeFileSync(path.join(ROOT,name,'chat-sessions.json'),'{}'); }catch(z){}
   fs.writeFileSync(path.join(ROOT, name, "AGENTS.md"), buildAgentsMd(name, cfg));
   res.json({ ok: true });
 });
