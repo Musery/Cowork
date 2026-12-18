@@ -13,7 +13,7 @@ export interface BotDetail { name: string; cfg: any; history: any[]; status: { r
 export interface Mcp {
   id: string; label?: string; type?: string; url?: string; command?: string;
   args?: string[]; env?: Record<string, string>; headers?: Record<string, string>; desc?: string;
-  auth?: string; authMode?: string; bearerTokenEnvVar?: string; envHeaders?: Record<string, string>; authUrl?: string;
+  auth?: string; authMode?: string;
 }
 export interface Capabilities { mcps: Mcp[]; skills: any[]; }
 export interface Schedule { id: string; name: string; cron: string; prompt: string; chatId: string; enabled: boolean; source: string; }
