@@ -26,4 +26,5 @@ export const api = {
   capabilities: () => get("/api/capabilities"),
   saveCapabilities: (c: any) => send("/api/capabilities", "PUT", c),
   oauthLogin: (id: string) => send("/api/capabilities/" + encodeURIComponent(id) + "/oauth", "POST"),
+  oauthStatus: (id: string) => get("/api/capabilities/" + encodeURIComponent(id) + "/oauth-status"),
 };

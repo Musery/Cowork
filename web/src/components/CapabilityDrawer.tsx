@@ -44,7 +44,26 @@ export default function CapabilityDrawer({ open, onClose }: { open: boolean; onC
   };
   const remove = async (id: string) => { await saveAll({ ...caps, mcps: caps.mcps.filter(x => x.id !== id) }); message.success("已删除"); };
 
-  const doOauth = async (id: string) => { try { const r = await api.oauthLogin(id); message.success(r.msg || "已发起授权，请在浏览器完成"); } catch (e: any) { message.error(e.message || "授权失败"); } };
+  const doOauth = async (id: string) => {
+    try {
+      const r = await api.oauthLogin(id);
+      if (!r.authorizeUrl) { message.error('未拿到授权地址'); return; }
+      window.open(r.authorizeUrl, '_blank', 'noopener');
+      message.info('已打开授权页，请在浏览器完成登录…');
+      await pollOauth(id);
+    } catch (e: any) { message.error(e.message || '授权失败'); }
+  };
+  const pollOauth = async (id: string) => {
+    const key = 'oauth-' + id;
+    message.loading({ content: '等待授权完成…', key, duration: 0 });
+    for (let i = 0; i < 150; i++) {
+      await new Promise(r => setTimeout(r, 2000));
+      let st: any; try { st = await api.oauthStatus(id); } catch { continue; }
+      if (st.status === 'authorized') { message.success({ content: '授权成功，令牌已自动填充', key }); await load(); return; }
+      if (st.status === 'error') { message.error({ content: '授权失败：' + (st.error || ''), key }); return; }
+    }
+    message.warning({ content: '授权超时，请重试', key });
+  };
 
   return (
     <Drawer open={open} onClose={onClose} width={720} title="🧩 能力库 · MCP" extra={<Button type="primary" onClick={openAdd}>＋ 新增 MCP</Button>}>
@@ -84,7 +103,7 @@ export default function CapabilityDrawer({ open, onClose }: { open: boolean; onC
                 </Form.Item>
               )}
               {mode === "oauth" && (
-                <Typography.Paragraph type="secondary">保存后点该行「OAuth 授权」，浏览器完成登录即可，令牌自动存入钥匙串并刷新，无需手填。</Typography.Paragraph>
+                <Typography.Paragraph type="secondary">点该行「OAuth 授权」会打开登录页；完成登录后令牌自动回填为该 MCP 的 Authorization，无需手填。</Typography.Paragraph>
               )}
             </>
           ) : (

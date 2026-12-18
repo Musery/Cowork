@@ -6,6 +6,10 @@
 ## [Unreleased]
 
 ### Added
+- **MCP OAuth 2.1 改为后端内置完整流程**（新增 `server/oauth.js`）：服务发现 + 动态注册(DCR) + PKCE + 回调换令牌，
+  全部基于 Node 内置 `crypto`/`http`/`fetch`，零新增依赖、不触碰 `lib/` 核心。点「OAuth 授权」直接打开授权页，
+  浏览器登录后令牌**自动回填**为该 MCP 的 `Authorization: Bearer <token>` 并持久化（前端轮询 `/oauth-status`）。
+  自实现原因：`codex mcp login` 只读全局配置、且对部分 host 的元数据校验存在边界问题，导致有提示无窗口/误报元数据不可用。
 - **能力库 MCP：一键打开认证地址 + 自动填充 Authorization**（`web/CapabilityDrawer`）：
   远程型 MCP 可填「认证页地址」，点「打开认证地址登录」在浏览器登录；登录后把拿到的 token 粘贴进「自动填充」框，
   能识别 裸token / `Bearer xxx` / `Authorization: Bearer xxx` / JSON 内 token 字段，自动写入固定请求头 `Authorization`。

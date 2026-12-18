@@ -7,6 +7,7 @@ const { spawn } = require("node:child_process");
 const engine = require("../lib/engine");
 const channels = require("../lib/channels");
 const capabilities = require("../lib/capabilities");
+const oauth = require("./oauth");
 const { listEmployees } = require("../lib/roster");
 
 const ROOT = path.join(__dirname, "..");
@@ -99,26 +100,24 @@ app.get("/api/meta", (_req, res) => res.json(META));
 app.get("/api/capabilities", (_req, res) => res.json(capabilities.load()));
 app.put("/api/capabilities", (req, res) => { capabilities.save({ mcps: req.body.mcps || [], skills: req.body.skills || [] }); res.json({ ok: true }); });
 
-// MCP OAuth 2.1：发起授权。codex mcp login 会拉起浏览器，令牌存钥匙串后自动刷新。
-function mcpCwdFor(id) {
-  for (const name of botDirs()) { const c = readCfg(name); if (c && (c.enabledMcps || []).includes(id)) return c.codexCwd || path.join(ROOT, name); }
-  return ROOT;
-}
-app.post("/api/capabilities/:id/oauth", (req, res) => {
+// MCP OAuth 2.1（内置流程）：发现 + 动态注册 + PKCE + 回调换令牌，自动回填 Authorization 头。
+// 自实现原因：codex mcp login 只认全局配置，且对部分 host 的元数据校验存在边界问题；
+// 走标准发现（含根路径 RFC8414）更稳，能确定性地打开授权页并取回令牌。
+app.post("/api/capabilities/:id/oauth", async (req, res) => {
   const id = req.params.id; const m = capabilities.get(id);
   if (!m) return res.status(404).json({ error: "MCP 不存在" });
   if (!m.url) return res.status(400).json({ error: "仅远程 URL 型 MCP 支持 OAuth" });
-  const cwd = mcpCwdFor(id);
-  // codex mcp login 只认全局 ~/.codex/config.toml；本项目 server 是项目级配置，
-  // 故用 -c 内联覆盖把 url/auth 直接喂给它，login 才能定位到该 server 并拉起浏览器。
-  const ov = ["-c", `mcp_servers.${id}.url=${JSON.stringify(m.url)}`, "-c", `mcp_servers.${id}.auth=${JSON.stringify(m.auth || "oauth")}`];
-  const child = spawn(NODE, [engine.CXJS, "mcp", "login", id, ...ov], { cwd, detached: process.platform !== "win32", windowsHide: true });
-  let out = ""; child.stdout.on("data", d => out += d); child.stderr.on("data", d => out += d); child.on("error", () => {});
-  const timer = setTimeout(() => { engine.killTree(child.pid); if (!res.headersSent) res.status(504).json({ error: "OAuth 进程无响应，请检查网络或该服务是否支持 OAuth" }); }, 12000);
-  child.on("exit", code => { clearTimeout(timer); if (res.headersSent) return;
-    if (code === 0) res.json({ ok: true, msg: "已发起 OAuth 授权，请在弹出的浏览器中完成登录" });
-    else res.status(502).json({ error: "OAuth 启动失败：" + ((out.trim().split("\n").pop() || ("exit " + code)).slice(0, 200)) });
-  });
+  try { const r = await oauth.start(m); res.json({ ok: true, authorizeUrl: r.authorizeUrl }); }
+  catch (e) { res.status(502).json({ error: "发起授权失败：" + e.message }); }
+});
+// 轮询授权结果：成功后把令牌写成该 MCP 的 Authorization: Bearer 并持久化。
+app.get("/api/capabilities/:id/oauth-status", (req, res) => {
+  const id = req.params.id; const st = oauth.status(id);
+  if (st.status === "authorized") {
+    const d = capabilities.load(); const m = d.mcps.find(x => x.id === id);
+    if (m) { m.headers = Object.assign({}, m.headers || {}, { Authorization: "Bearer " + st.accessToken }); m.authMode = "token"; capabilities.save(d); }
+    res.json({ ok: true, status: "authorized" });
+  } else res.json(st);
 });
 
 
