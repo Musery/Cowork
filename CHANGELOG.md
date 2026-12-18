@@ -68,6 +68,10 @@
 - 开源化：补充 MIT 许可证、社区健康文件、CI 语法校验与 Codex 开发者 Agent 配置（AGENTS.md）。
 
 ### Fixed
+- **修复数字员工无法调用 MCP 取数工具**（`lib/capabilities.js`）：`engine.ask` 以 `codex exec`（approval_policy=never）运行，
+  headless 下凡"需审批"的 MCP 调用一律被拒（`MCP tool call requires approval, but approval policy is never`），导致取数类工具全失败。
+  现在为用户主动启用的每个 MCP 生成 `default_tools_approval_mode = "approve"`——仅放行这些受信 MCP 的工具，沙箱与 shell 审批策略不变。
+  已用与 bot 相同的 engine.ask 路径实测：指标工具成功返回真实数据。
 - 接力死循环的**根因修复（代码级）**：`lib/channels/feishu.js` 的 `normalize` 忽略其它机器人(app)发来的群消息——此前机器人自己发的回复会被同群其它机器人“默认参与”再次触发，绕过了 hop 约束导致无限互@。协作现只经**受控的 inbox 接力**。
 - 协作改为**老板确认闸门（代码强制，非提示词）**：`lib/bot.js` 中 `@同事` 不再自动转达，而是登记为待确认并向老板发起「同意/取消」请求，老板同意后由 `relayForward` 写入对方收件箱。`buildAgentsMd` 仅同步说明该行为，真正约束在代码。
 - 接力循环：`lib/bot.js` 将 `MAX_HOP` 默认 3→**4**（最多 4 次往返即止），并新增**道别短路**——回复若为寒暄/致谢/道别（拜拜/收到/谢谢/不客气…）不再转发，杜绝两个员工互相“拜拜”无限往返。
