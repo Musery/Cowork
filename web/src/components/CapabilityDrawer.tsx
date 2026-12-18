@@ -34,6 +34,7 @@ export default function CapabilityDrawer({ open, onClose }: { open: boolean; onC
       args: v.args ? String(v.args).split(/\s+/).filter(Boolean) : [], env: parseKv(v.envText), desc: v.desc,
       // 仅远程 URL 型携带鉴权相关字段
       auth: v.type === "http" ? (v.auth || undefined) : undefined,
+      authUrl: v.type === "http" ? (v.authUrl || undefined) : undefined,
       bearerTokenEnvVar: v.type === "http" ? (v.bearerTokenEnvVar || undefined) : undefined,
       headers: v.type === "http" ? parseKv(v.headersText) : undefined,
       envHeaders: v.type === "http" ? parseKv(v.envHeadersText) : undefined,
@@ -42,6 +43,20 @@ export default function CapabilityDrawer({ open, onClose }: { open: boolean; onC
     await saveAll({ ...caps, mcps }); message.success("已保存能力"); setEditing(null);
   };
   const remove = async (id: string) => { await saveAll({ ...caps, mcps: caps.mcps.filter(x => x.id !== id) }); message.success("已删除"); };
+
+  const applyPaste = () => {
+    const el = document.getElementById("cap-paste-token") as HTMLTextAreaElement | null;
+    const raw = (el?.value || "").trim();
+    if (!raw) { message.warning("请先粘贴令牌"); return; }
+    const val = extractAuth(raw);
+    if (!val) { message.error("未能识别有效令牌"); return; }
+    const cur = form.getFieldValue("headersText") || "";
+    const map = parseKv(cur); map.Authorization = val;
+    const merged = Object.entries(map).map(([k, v]) => `${k}=${v}`).join("\n");
+    form.setFieldsValue({ headersText: merged });
+    if (el) el.value = "";
+    message.success("已填充 Authorization，请确认后保存");
+  };
 
   const doOauth = async (id: string) => { try { const r = await api.oauthLogin(id); message.success(r.msg || "已发起授权，请在浏览器完成"); } catch (e: any) { message.error(e.message || "授权失败"); } };
   const doOauthLogout = async (id: string) => { try { const r = await api.oauthLogout(id); message.success(r.msg || "已登出"); } catch (e: any) { message.error(e.message || "登出失败"); } };
@@ -72,11 +87,23 @@ export default function CapabilityDrawer({ open, onClose }: { open: boolean; onC
           <Form.Item noStyle shouldUpdate={(p, c) => p.type !== c.type}>{({ getFieldValue }) => getFieldValue("type") === "http"
             ? <>
               <Form.Item name="url" label="URL"><Input placeholder="https://..." /></Form.Item>
+              <Form.Item name="authUrl" label="认证页地址（可选）" tooltip="若该服务需要登录获取令牌，填它的登录/授权页 URL，下面可一键在浏览器打开，登录后把令牌粘贴到右侧自动填充 Authorization。">
+                <Input placeholder="https://.../login 或 /token（留空则用 URL 本身）" />
+              </Form.Item>
+              <Form.Item noStyle shouldUpdate={(p, c) => p.url !== c.url || p.authUrl !== c.authUrl}>{({ getFieldValue }) => (
+                <Button size="small" style={{ marginBottom: 16 }} onClick={() => { const t = getFieldValue("authUrl") || getFieldValue("url"); if (t) window.open(t, "_blank", "noopener"); else message.warning("请先填写认证页地址或 URL"); }}>↗ 打开认证地址登录</Button>
+              )}</Form.Item>
               <Form.Item name="auth" label="鉴权方式" tooltip="OAuth 2.1：保存后点列表里「OAuth 授权」在浏览器登录；令牌存钥匙串自动刷新。bearer：用环境变量名提供令牌。">
                 <Select allowClear placeholder="默认 OAuth（留空即可）" options={[{ value: "oauth", label: "oauth · OAuth 2.1（默认）" }, { value: "chatgpt", label: "chatgpt · ChatGPT 账号鉴权" }]} />
               </Form.Item>
               <Form.Item name="bearerTokenEnvVar" label="Bearer 令牌环境变量名" tooltip="填一个环境变量名（如 MCP_TOKEN），其值作为 Bearer 令牌。Codex 不接受内联令牌。">
                 <Input placeholder="留空表示不用 bearer；例如 MCP_TOKEN" />
+              </Form.Item>
+              <Form.Item label="从登录结果自动填充 Authorization" tooltip="登录后从对方页面/接口复制的 token，粘进来会自动识别（支持裸 token / Bearer xxx / Authorization: Bearer xxx）并写入下方固定请求头。仅本地填充，确认无误再保存。">
+                <Space.Compact style={{ width: "100%" }}>
+                  <Input.TextArea rows={2} id="cap-paste-token" placeholder="粘贴令牌，例如：sk-xxxx 或 Bearer sk-xxxx 或 整行 Authorization: Bearer sk-xxxx" style={{ flex: 1 }} />
+                  <Button style={{ height: "auto" }} onClick={applyPaste}>自动填充</Button>
+                </Space.Compact>
               </Form.Item>
               <Form.Item name="headersText" label="固定请求头（每行 KEY=VALUE）" tooltip="例如 Authorization=Bearer xxx。令牌不建议直接写死，优先用 OAuth 或环境变量。"><Input.TextArea rows={2} placeholder={"Authorization=Bearer <token>"} /></Form.Item>
               <Form.Item name="envHeadersText" label="请求头取自环境变量（每行 KEY=ENVVAR）" tooltip="把头部的值从环境变量读取，避免明文落盘。"><Input.TextArea rows={2} placeholder={"Authorization=MY_MCP_AUTH_HEADER"} /></Form.Item>
@@ -98,4 +125,15 @@ function parseKv(text?: string): Record<string, string> {
 }
 function kvToText(obj?: Record<string, string>): string {
   return Object.entries(obj || {}).map(([k, v]) => `${k}=${v}`).join("\n");
+}
+
+// 从用户粘贴内容里提取 Authorization 头值：兼容 裸token / "Bearer xxx" / "Authorization: Bearer xxx" / JSON 里的 token 字段
+function extractAuth(raw: string): string {
+  let t = raw.trim();
+  const line = t.split("\n").map(x => x.trim()).find(x => /^authorization\b/i.test(x) || /^bearer\b/i.test(x)) || t;
+  let m = line.match(/^authorization\s*[:=]\s*(.+)$/i); if (m) t = m[1].trim();
+  m = t.match(/^bearer\s+(.+)$/i); if (m) return "Bearer " + m[1].trim();
+  m = t.match(/"(?:access_token|token|api_?key|key|authorization)"\s*:\s*"([^"]+)"/i); if (m) { const v = m[1].trim(); return /^bearer\s/i.test(v) ? v : "Bearer " + v; }
+  if (/^[A-Za-z0-9._:\/+\-]+$/.test(t)) return "Bearer " + t;
+  return t.startsWith("Basic ") || /^[A-Za-z-]+\s+\S+$/.test(t) ? t : "Bearer " + t;
 }

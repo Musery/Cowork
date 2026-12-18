@@ -6,6 +6,10 @@
 ## [Unreleased]
 
 ### Added
+- **能力库 MCP：一键打开认证地址 + 自动填充 Authorization**（`web/CapabilityDrawer`）：
+  远程型 MCP 可填「认证页地址」，点「打开认证地址登录」在浏览器登录；登录后把拿到的 token 粘贴进「自动填充」框，
+  能识别 裸token / `Bearer xxx` / `Authorization: Bearer xxx` / JSON 内 token 字段，自动写入固定请求头 `Authorization`。
+  `authUrl` 仅作管理台引导，不写入 Codex `config.toml`。
 - **MCP 支持 OAuth 2.1 / Bearer 鉴权**（`lib/capabilities.js` + `server/index.js` + `web/CapabilityDrawer`）：
   远程 URL 型 MCP 可配置 `auth`(oauth/chatgpt)、`bearerTokenEnvVar`、固定请求头与「取自环境变量」的请求头；
   上岗时按 Codex 规范生成 `[mcp_servers.*]` 的 `url/auth/bearer_token_env_var/http_headers/env_http_headers`。
