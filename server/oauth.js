@@ -80,7 +80,7 @@ async function start(mcp) {
   });
   srv.listen(port, "127.0.0.1");
   pending[state] = { id: mcp.id }; done[mcp.id] = { status: "pending" };
-  setTimeout(() => { if (done[mcp.id] && done[mcp.id].status === "pending") done[mcp.id] = { status: "error", error: "授权超时未完成" }; try { srv.close(); } catch {} }, TTL);
+  setTimeout(() => { delete pending[state]; if (done[mcp.id] && done[mcp.id].status === "pending") done[mcp.id] = { status: "error", error: "授权超时未完成" }; try { srv.close(); } catch {} }, TTL);
   return { authorizeUrl: au.toString() };
 }
 

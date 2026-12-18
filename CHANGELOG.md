@@ -70,6 +70,7 @@
 - 开源化：补充 MIT 许可证、社区健康文件、CI 语法校验与 Codex 开发者 Agent 配置（AGENTS.md）。
 
 ### Fixed
+- 修复 `server/oauth.js` 内存泄漏：用户发起 OAuth 但**未完成授权**时，`pending` 回调态在超时后不清理、长期累积；现超时一并删除。
 - **修复数字员工无法调用 MCP 取数工具**（`lib/capabilities.js`）：`engine.ask` 以 `codex exec`（approval_policy=never）运行，
   headless 下凡"需审批"的 MCP 调用一律被拒（`MCP tool call requires approval, but approval policy is never`），导致取数类工具全失败。
   现在为用户主动启用的每个 MCP 生成 `default_tools_approval_mode = "approve"`——仅放行这些受信 MCP 的工具，沙箱与 shell 审批策略不变。
