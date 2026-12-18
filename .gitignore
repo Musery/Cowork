@@ -5,6 +5,7 @@ node_modules/
 **/chat-sessions.json
 **/history.jsonl
 **/inbox.jsonl
+**/memory.jsonl
 **/runtime.log
 **/.codex/
 capabilities.json

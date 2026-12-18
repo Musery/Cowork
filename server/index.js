@@ -43,7 +43,18 @@ function buildAgentsMd(name, cfg) {
   const skillHint = (cfg.enabledSkills && cfg.enabledSkills.length) ? ("\n\n## 建议技能\n优先使用这些技能完成任务：" + cfg.enabledSkills.join("、") + "。") : "";
   const schedNote = "\n\n## 定时任务能力\n当用户希望你定期/定时做某事（如\"每天9点提醒我…\"、\"每周一汇总…\"），在回复末尾另起一行附加登记标记（用户看不到，系统会自动登记）：\n[[SCHEDULE name=\"任务名\" cron=\"分 时 日 月 周\" prompt=\"到点执行的指令\"]]\ncron 例：每天9点=0 9 * * *，工作日9点=0 9 * * 1-5，每小时=0 * * * *，每周一9点=0 9 * * 1。登记后简短告知已设置即可，不要复述标记。";
   const collab = "\n\n## 协作规范\n- 你与其他数字员工同处一个群。" + peerLine + "\n- **优先独立完成任务**：能自己查、自己算、自己交付的，绝不轻易 @ 其他同事；@ 同事是最后手段，不是默认动作。\n- **确需协助先请示老板**：若确实需要其他同事配合，在回复里写 @同事名 即可；系统会自动向老板发起确认，老板回复「同意」后才会真正转达给该同事，未经老板同意不会打扰对方。因此不要动辄 @ 同事，优先自己完成。\n- **禁止无谓往返**：与同事的对话若只是寒暄、致谢、确认收到或道别（如\"收到\"\"谢谢\"\"拜拜\"\"不客气\"），直接结束，不要再 @ 对方，避免循环沟通。\n- 严禁绕过群、私下用 Codex/工具直接联系其他员工或向其它会话发消息。\n- 你只处理「当前会话被 @ 或无 @ 的群消息」，回复只发回当前会话。";
-  return "# " + name + "\n\n## 岗位\n" + (cfg.role || "（未设岗位）") + "\n\n## 灵魂设定 Soul\n" + (cfg.soul || DEFAULT_SOUL) + "\n\n## 工作约束\n- 删除 / 外发 / 群发 / 不可逆操作前先确认。\n- 输出面向 IM：简洁、纯文本为主。\n- 不臆测、不编造；不确定就说明。" + collab + skillHint + schedNote + "\n";
+  const learnNote = [
+    '',
+    '',
+    '## 自我学习（越用越聪明）',
+    '学到值得长期保留的经验时，在回复末尾另起一行附加隐藏标记（用户看不到，系统会自动保存并在以后回灌给你）：',
+    '- 沉淀技能（可复用的做法/流程，写进技能库并被自动加载）：',
+    '[[SKILL name="简短技能名" desc="一句话说明何时用" body="可复用的步骤要点"]]',
+    '- 沉淀记忆（事实/偏好/踩过的坑，简短一条）：',
+    '[[MEMORY note="一条经验或事实"]]',
+    '规则：只在确有长期价值时沉淀，宁缺毋滥，勿为同一事重复登记，标记绝不写进给用户看的正文。'
+  ].join(String.fromCharCode(10));
+  return "# " + name + "\n\n## 岗位\n" + (cfg.role || "（未设岗位）") + "\n\n## 灵魂设定 Soul\n" + (cfg.soul || DEFAULT_SOUL) + "\n\n## 工作约束\n- 删除 / 外发 / 群发 / 不可逆操作前先确认。\n- 输出面向 IM：简洁、纯文本为主。\n- 不臆测、不编造；不确定就说明。" + collab + skillHint + schedNote + learnNote + "\n";
 }
 function readHistory(name, limit = 200) {
   const f = path.join(ROOT, name, "history.jsonl");
@@ -97,7 +108,7 @@ const app = express();
 app.use(express.json({ limit: "2mb" }));
 
 app.get("/api/meta", (_req, res) => res.json(META));
-app.get("/api/capabilities", (_req, res) => res.json(capabilities.load()));
+app.get("/api/capabilities", (_req, res) => { const c = capabilities.load(); c.skills = capabilities.scanSkills(); res.json(c); });
 app.put("/api/capabilities", (req, res) => { capabilities.save({ mcps: req.body.mcps || [], skills: req.body.skills || [] }); resyncMcpConfigs(); res.json({ ok: true }); });
 
 // MCP OAuth 2.1（内置流程）：发现 + 动态注册 + PKCE + 回调换令牌，自动回填 Authorization 头。

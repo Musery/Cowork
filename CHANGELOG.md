@@ -6,6 +6,7 @@
 ## [Unreleased]
 
 ### Added
+- **数字员工自我学习（自动沉淀技能与记忆）**：对话中模型发出隐藏标记 SKILL/MEMORY（与 SCHEDULE 同款机制），系统解析并对用户不可见地剥离持久化；技能写入 ~/.codex/skills（Codex 自动发现），记忆写入各员工 memory.jsonl（去重），下一轮对话自动回灌进上下文，形成越用越聪明闭环（lib/bot.js + lib/store.js + server/index.js）。能力库技能列表改为实时扫描，自主创建技能管理台可见；memory.jsonl 已 gitignore。
 - **对话上下文自动注入已启用的 MCP**（`lib/bot.js`）：数字员工每轮对话的系统提示带上「已启用 MCP 服务名 + 可用工具清单」，
   模型据此直接回答“我有哪些 MCP/工具”，不必再去翻 `config.toml`。工具名来自 `/tools` 探测后的本地缓存 `mcp.toolNames`（核心层零网络）。
 - 探测 `tools/list` 成功后缓存工具名到 `mcp.toolNames`，并即时重写**在岗**员工的 `config.toml`（`/tools` 与保存能力后），无需重新上岗即可生效。
