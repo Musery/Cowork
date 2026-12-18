@@ -79,7 +79,8 @@ async function start(mcp) {
     onDone(code, null);
   });
   srv.listen(port, "127.0.0.1");
-  pending[state] = { id: mcp.id }; done[mcp.id] = { status: "pending" };
+  for (const k of Object.keys(pending)) if (pending[k].id === mcp.id) { try { pending[k].close(); } catch (e) {} delete pending[k]; }
+  pending[state] = { id: mcp.id, t: Date.now(), close: function () { try { srv.close(); } catch (e) {} } }; done[mcp.id] = { status: "pending" };
   setTimeout(() => { delete pending[state]; if (done[mcp.id] && done[mcp.id].status === "pending") done[mcp.id] = { status: "error", error: "授权超时未完成" }; try { srv.close(); } catch {} }, TTL);
   return { authorizeUrl: au.toString() };
 }
@@ -135,6 +136,9 @@ function parseTools(text) {
   const dm = body.match(/^data:\s*(.+)$/m); if (dm && !body.startsWith("{")) body = dm[1];
   try { const j = JSON.parse(body); return (j.result && j.result.tools) || []; } catch { return []; }
 }
+// 兜底清扫：移除超过 TTL 仍未完成的 pending 授权（关闭其回调端口），防止反复发起累积。
+setInterval(function () { const now = Date.now(); for (const k of Object.keys(pending)) { if (now - pending[k].t > TTL) { try { pending[k].close(); } catch (e) {} delete pending[k]; } } }, 60000).unref();
+
 function status(id) {
   const m = capabilities.get(id); const tok = m && m.oauth;
   if (done[id] && done[id].status === "pending") return done[id];
