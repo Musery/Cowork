@@ -25,4 +25,6 @@ export const api = {
   reset: (n: string) => send("/api/bots/" + encodeURIComponent(n) + "/reset", "POST"),
   capabilities: () => get("/api/capabilities"),
   saveCapabilities: (c: any) => send("/api/capabilities", "PUT", c),
+  oauthLogin: (id: string) => send("/api/capabilities/" + encodeURIComponent(id) + "/oauth", "POST"),
+  oauthLogout: (id: string) => send("/api/capabilities/" + encodeURIComponent(id) + "/oauth-logout", "POST"),
 };

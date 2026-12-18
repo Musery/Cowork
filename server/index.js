@@ -99,6 +99,29 @@ app.get("/api/meta", (_req, res) => res.json(META));
 app.get("/api/capabilities", (_req, res) => res.json(capabilities.load()));
 app.put("/api/capabilities", (req, res) => { capabilities.save({ mcps: req.body.mcps || [], skills: req.body.skills || [] }); res.json({ ok: true }); });
 
+// MCP OAuth 2.1：发起授权/登出。codex mcp login 会拉起浏览器，令牌存钥匙串后自动刷新。
+function mcpCwdFor(id) {
+  for (const name of botDirs()) { const c = readCfg(name); if (c && (c.enabledMcps || []).includes(id)) return c.codexCwd || path.join(ROOT, name); }
+  return ROOT;
+}
+app.post("/api/capabilities/:id/oauth", (req, res) => {
+  const id = req.params.id; const m = capabilities.get(id);
+  if (!m) return res.status(404).json({ error: "MCP 不存在" });
+  if (!m.url) return res.status(400).json({ error: "仅远程 URL 型 MCP 支持 OAuth" });
+  const cwd = mcpCwdFor(id);
+  try {
+    const p = spawn(NODE, [engine.CXJS, "mcp", "login", id], { cwd, detached: process.platform !== "win32", stdio: "ignore", windowsHide: true });
+    p.on("error", () => {}); p.unref();
+    res.json({ ok: true, cwd, msg: "已发起 OAuth 授权，请在弹出的浏览器中完成登录" });
+  } catch (e) { res.status(500).json({ error: e.message }); }
+});
+app.post("/api/capabilities/:id/oauth-logout", (req, res) => {
+  const id = req.params.id; const m = capabilities.get(id);
+  if (!m) return res.status(404).json({ error: "MCP 不存在" });
+  const cwd = mcpCwdFor(id);
+  engine.runCli(["mcp", "logout", id], 15000).then(r => res.json({ ok: true, msg: r.out || r.err || "已登出" })).catch(e => res.status(500).json({ error: e.message }));
+});
+
 app.get("/api/bots", (_req, res) => {
   const list = botDirs().map(name => {
     const c = readCfg(name) || {}; const st = botStatus(name);

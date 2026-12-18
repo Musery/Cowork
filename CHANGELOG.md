@@ -6,6 +6,11 @@
 ## [Unreleased]
 
 ### Added
+- **MCP 支持 OAuth 2.1 / Bearer 鉴权**（`lib/capabilities.js` + `server/index.js` + `web/CapabilityDrawer`）：
+  远程 URL 型 MCP 可配置 `auth`(oauth/chatgpt)、`bearerTokenEnvVar`、固定请求头与「取自环境变量」的请求头；
+  上岗时按 Codex 规范生成 `[mcp_servers.*]` 的 `url/auth/bearer_token_env_var/http_headers/env_http_headers`。
+  新增 `POST /api/capabilities/:id/oauth`(发起 `codex mcp login`，浏览器授权，令牌存钥匙串自动刷新) 与 `/oauth-logout`；
+  能力库抽屉对 http 型 MCP 提供「OAuth 授权 / 登出」按钮与相应表单字段。
 - **按会话并发处理**（`lib/bot.js`）：消息队列由全局串行改为**按 chatId 分桶**——同一会话仍有序，不同会话并行，不再因一个长对话阻塞其它会话。
 - **`/stop` 中断**（`lib/bot.js` + `lib/engine.js`）：新增 `engine.abort(key)` 按会话 kill 正在运行的 Codex 子进程；群里发 `/stop` 立即中断当前处理并抑制其后答案。
 - **接力确认词可配置**（`bridge.json: relayConfirm / relayCancel` + 档案表单）：默认 同意/取消 等，可按员工自定义触发词，确认提示语随配置显示。
@@ -18,7 +23,6 @@
 - `admin/`：零依赖本地管理台（团队总览 / 员工 CRUD / 上岗下岗 / 工作记录 / 🧠思考日志 / 能力库 / Soul 人格 / 群内接力 / 对话式定时计划）。
 - `scripts/cowork.js`：跨平台统一入口，`npm run start/dev/server/new/check/lint` 在 Windows/macOS/Linux 行为一致（内部只调 node）。
 
-- ### Added
 - 对话智能上下文注入（`lib/bot.js`）：每轮对话把「身份 + 已登记的定时计划 + 防重复规则」作为系统提示前缀发给模型，让数字员工自知哪些计划已存在，从源头减少重复登记与 `[[SCHEDULE]]` 回显（与持久化去重形成双保险）。
 
 ### Changed
