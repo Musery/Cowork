@@ -65,8 +65,8 @@ export default function CapabilityDrawer({ open, onClose }: { open: boolean; onC
 
       <Modal open={!!editing} title={isNew ? "新增 MCP" : "编辑 MCP"} onCancel={() => setEditing(null)} onOk={submit} okText="保存" width={520} destroyOnClose>
         <Form form={form} layout="vertical">
-          <Form.Item name="id" label="ID（英文，唯一）" rules={[{ required: true }]}><Input placeholder="quant365" disabled={!isNew} /></Form.Item>
-          <Form.Item name="label" label="名称"><Input placeholder="量化365行情" /></Form.Item>
+          <Form.Item name="id" label="ID（英文，唯一）" rules={[{ required: true }]}><Input placeholder="my-mcp" disabled={!isNew} /></Form.Item>
+          <Form.Item name="label" label="名称"><Input placeholder="示例数据服务" /></Form.Item>
           <Form.Item name="type" label="类型"><Select options={[{ value: "stdio", label: "stdio · 本地命令" }, { value: "http", label: "http · 远程 URL" }]} /></Form.Item>
 
           <Form.Item noStyle shouldUpdate={(p, c) => p.type !== c.type}>{({ getFieldValue }) => getFieldValue("type") === "http" ? (
