@@ -1,33 +1,36 @@
 import { useEffect, useState } from "react";
-import { Drawer, Table, Button, Space, Modal, Form, Input, Select, App as AntApp, Popconfirm, Tag, Typography } from "antd";
+import { Drawer, Table, Button, Space, Modal, Form, Input, Select, App as AntApp, Popconfirm, Tag, Typography, Popover } from "antd";
 import { api } from "../api";
 import type { Capabilities, Mcp } from "../types";
 
 type AuthMode = "token" | "oauth";
-const isToken = (m: Mcp) => m.authMode === "token" || (m.headers && !!m.headers.Authorization);
+type Probe = { loading?: boolean; loggedIn?: boolean; tools?: any[]; status?: string };
 
 export default function CapabilityDrawer({ open, onClose }: { open: boolean; onClose: () => void }) {
   const { message } = AntApp.useApp();
   const [caps, setCaps] = useState<Capabilities>({ mcps: [], skills: [] });
   const [editing, setEditing] = useState<Mcp | null>(null);
   const [isNew, setIsNew] = useState(false);
+  const [probe, setProbe] = useState<Record<string, Probe>>({});
   const [form] = Form.useForm();
   const mode: AuthMode = Form.useWatch("mode", form) || "token";
 
-  const load = async () => setCaps(await api.capabilities());
+  const load = async () => { const c = await api.capabilities(); setCaps(c); ((c.mcps || []) as Mcp[]).filter((m: Mcp) => m.url).forEach((m: Mcp) => checkTools(m.id)); };
   useEffect(() => { if (open) load(); }, [open]);
   const saveAll = async (next: Capabilities) => { await api.saveCapabilities(next); setCaps(next); };
+
+  // 鉴权成功后访问 MCP 的 tools/list：成功=已登录，并拿到工具列表。
+  const checkTools = async (id: string) => {
+    setProbe(p => ({ ...p, [id]: { loading: true } }));
+    try { const r = await api.mcpTools(id); setProbe(p => ({ ...p, [id]: { loggedIn: !!r.logged_in, tools: r.tools || [], status: r.logged_in ? "authorized" : "unauthorized" } })); }
+    catch { setProbe(p => ({ ...p, [id]: { loggedIn: false, status: "unauthorized" } })); }
+  };
 
   const openAdd = () => { setIsNew(true); setEditing({ id: "", type: "stdio" }); form.resetFields(); form.setFieldsValue({ type: "stdio", mode: "token" }); };
   const openEdit = (m: Mcp) => {
     setIsNew(false); setEditing(m);
     const auth = (m.headers && m.headers.Authorization) || "";
-    form.setFieldsValue({
-      ...m,
-      mode: m.authMode === "oauth" || m.auth === "oauth" ? "oauth" : "token",
-      args: (m.args || []).join(" "),
-      token: auth.replace(/^Bearer\s+/i, ""),
-    });
+    form.setFieldsValue({ ...m, mode: m.authMode === "oauth" || m.auth === "oauth" ? "oauth" : "token", args: (m.args || []).join(" "), token: auth.replace(/^Bearer\s+/i, "") });
   };
 
   const submit = async () => {
@@ -47,35 +50,46 @@ export default function CapabilityDrawer({ open, onClose }: { open: boolean; onC
   const doOauth = async (id: string) => {
     try {
       const r = await api.oauthLogin(id);
-      if (!r.authorizeUrl) { message.error('未拿到授权地址'); return; }
-      window.open(r.authorizeUrl, '_blank', 'noopener');
-      message.info('已打开授权页，请在浏览器完成登录…');
+      if (!r.authorizeUrl) { message.error("未拿到授权地址"); return; }
+      window.open(r.authorizeUrl, "_blank", "noopener");
+      message.info("已打开授权页，请在浏览器完成登录…");
       await pollOauth(id);
-    } catch (e: any) { message.error(e.message || '授权失败'); }
+    } catch (e: any) { message.error(e.message || "授权失败"); }
   };
   const pollOauth = async (id: string) => {
-    const key = 'oauth-' + id;
-    message.loading({ content: '等待授权完成…', key, duration: 0 });
+    const key = "oauth-" + id;
+    message.loading({ content: "等待授权完成…", key, duration: 0 });
     for (let i = 0; i < 150; i++) {
       await new Promise(r => setTimeout(r, 2000));
       let st: any; try { st = await api.oauthStatus(id); } catch { continue; }
-      if (st.status === 'authorized') { message.success({ content: '授权成功，令牌已自动填充', key }); await load(); return; }
-      if (st.status === 'error') { message.error({ content: '授权失败：' + (st.error || ''), key }); return; }
+      if (st.status === "authorized") { message.success({ content: "授权成功，已自动登录", key }); await load(); return; }
+      if (st.status === "error") { message.error({ content: "授权失败：" + (st.error || ""), key }); return; }
     }
-    message.warning({ content: '授权超时，请重试', key });
+    message.warning({ content: "授权超时，请重试", key });
+  };
+
+  const statusCell = (r: Mcp) => {
+    if (!r.url) return <Typography.Text type="secondary">—</Typography.Text>;
+    const p = probe[r.id];
+    if (!p || p.loading) return <Tag>检测中…</Tag>;
+    if (p.loggedIn) return <Space size={4}><Tag color="green">已登录</Tag>{p.tools && p.tools.length > 0 && (
+      <Popover title={"工具 (" + p.tools.length + ")"} content={<div style={{ maxWidth: 360, maxHeight: 280, overflow: "auto" }}>{p.tools.map((t: any, i: number) => <div key={i} style={{ marginBottom: 6 }}><code>{t.name}</code>{t.description && <div style={{ fontSize: 12, color: "#5b6675" }}>{String(t.description).slice(0, 120)}</div>}</div>)}{!p.tools.length && "无"}</div>}>
+        <Tag color="blue" style={{ cursor: "pointer" }}>{p.tools.length} 个工具</Tag>
+      </Popover>)}</Space>;
+    return <Space size={4}><Tag color="red">未登录</Tag><Button size="small" type="link" style={{ padding: 0 }} onClick={() => doOauth(r.id)}>去授权</Button></Space>;
   };
 
   return (
-    <Drawer open={open} onClose={onClose} width={720} title="🧩 能力库 · MCP" extra={<Button type="primary" onClick={openAdd}>＋ 新增 MCP</Button>}>
+    <Drawer open={open} onClose={onClose} width={760} title="🧩 能力库 · MCP" extra={<Button type="primary" onClick={openAdd}>＋ 新增 MCP</Button>}>
       <Typography.Paragraph type="secondary">统一管理 MCP，数字员工在「岗位档案」里按需启用，上岗时自动注入其 Codex 配置。</Typography.Paragraph>
       <Table rowKey="id" dataSource={caps.mcps} pagination={false} locale={{ emptyText: "还没有 MCP，点右上角新增" }} columns={[
         { title: "ID", dataIndex: "id", render: (v) => <code>{v}</code> },
         { title: "名称", dataIndex: "label" },
-        { title: "类型", dataIndex: "type", render: (v, r: Mcp) => <Space size={4}><Tag>{v || "stdio"}</Tag>{r.url && (r.authMode === "oauth" || r.auth === "oauth" ? <Tag color="blue">OAuth</Tag> : isToken(r) ? <Tag color="gold">Token</Tag> : <Tag>无鉴权</Tag>)}</Space> },
-        { title: "命令 / URL", render: (_, r: Mcp) => <span style={{ fontSize: 12, color: "#5b6675" }}>{r.url || r.command}</span> },
+        { title: "类型", dataIndex: "type", width: 90, render: (v) => <Tag>{v || "stdio"}</Tag> },
+        { title: "登录状态", width: 180, render: (_, r: Mcp) => statusCell(r) },
         { title: "操作", render: (_, r: Mcp) => <Space wrap>
           <Button size="small" onClick={() => openEdit(r)}>编辑</Button>
-          {r.url && (r.authMode === "oauth" || r.auth === "oauth") && <Button size="small" onClick={() => doOauth(r.id)}>OAuth 授权</Button>}
+          {r.url && <Button size="small" onClick={() => checkTools(r.id)}>刷新状态</Button>}
           <Popconfirm title="删除？" onConfirm={() => remove(r.id)}><Button size="small" danger>删除</Button></Popconfirm>
         </Space> },
       ]} />
@@ -87,23 +101,22 @@ export default function CapabilityDrawer({ open, onClose }: { open: boolean; onC
           <Form.Item name="id" label="ID（英文，唯一）" rules={[{ required: true }]}><Input placeholder="my-mcp" disabled={!isNew} /></Form.Item>
           <Form.Item name="label" label="名称"><Input placeholder="示例数据服务" /></Form.Item>
           <Form.Item name="type" label="类型"><Select options={[{ value: "stdio", label: "stdio · 本地命令" }, { value: "http", label: "http · 远程 URL" }]} /></Form.Item>
-
           <Form.Item noStyle shouldUpdate={(p, c) => p.type !== c.type}>{({ getFieldValue }) => getFieldValue("type") === "http" ? (
             <>
               <Form.Item name="url" label="URL" rules={[{ required: true }]}><Input placeholder="https://.../mcp" /></Form.Item>
               <Form.Item name="mode" label="鉴权方式">
                 <Select options={[
-                  { value: "token", label: "令牌 Token（粘贴即自动加 Bearer）" },
-                  { value: "oauth", label: "OAuth 2.1（浏览器授权）" },
+                  { value: "oauth", label: "OAuth 2.1（浏览器授权 · 每日自动刷新）" },
+                  { value: "token", label: "令牌 Token（手动粘贴）" },
                 ]} />
               </Form.Item>
               {mode === "token" && (
-                <Form.Item name="token" label="令牌" tooltip="登录后复制的 token 直接粘贴，保存时自动写成 Authorization: Bearer <token>。">
+                <Form.Item name="token" label="令牌" tooltip="登录后复制的 token 直接粘贴，保存时自动写成 Authorization: Bearer。">
                   <Input.TextArea rows={2} placeholder="sk-xxxx / Bearer sk-xxxx / 整行 Authorization: xxx" />
                 </Form.Item>
               )}
               {mode === "oauth" && (
-                <Typography.Paragraph type="secondary">点该行「OAuth 授权」会打开登录页；完成登录后令牌自动回填为该 MCP 的 Authorization，无需手填。</Typography.Paragraph>
+                <Typography.Paragraph type="secondary">保存后用「去授权 / 刷新状态」触发浏览器登录；完成后令牌自动回填，并每日自动刷新。登录成功状态列显示「已登录」及其工具数。</Typography.Paragraph>
               )}
             </>
           ) : (
@@ -112,7 +125,6 @@ export default function CapabilityDrawer({ open, onClose }: { open: boolean; onC
               <Form.Item name="args" label="参数 args（空格分隔）"><Input placeholder="server.js --port 8080" /></Form.Item>
             </>
           )}</Form.Item>
-
           <Form.Item name="desc" label="说明"><Input placeholder="这个能力做什么" /></Form.Item>
         </Form>
       </Modal>

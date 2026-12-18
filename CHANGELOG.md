@@ -6,6 +6,10 @@
 ## [Unreleased]
 
 ### Added
+- **MCP OAuth 令牌有效期 + 每日自动刷新**（`server/oauth.js`）：授权时保存 `access_token/refresh_token/expires_at`；
+  `validToken()` 在临期(60s)时自动用 refresh_token 换新并落盘；server 启动后及每 24h 调 `refreshAll()` 刷新全部已授权 MCP，并重写在岗员工 config.toml。
+- **MCP 登录状态 + 工具列表**（`server/oauth.js` + 能力库抽屉）：鉴权成功后以 `Authorization` 走 streamable HTTP（initialize→tools/list）拉取
+  `mcp.json` 工具集；抽屉新增「登录状态」列，显示 已登录(附可点开的工具清单)/未登录/检测中，并提供「去授权/刷新状态」。手填 Token 同样可探测。
 - **MCP OAuth 2.1 改为后端内置完整流程**（新增 `server/oauth.js`）：服务发现 + 动态注册(DCR) + PKCE + 回调换令牌，
   全部基于 Node 内置 `crypto`/`http`/`fetch`，零新增依赖、不触碰 `lib/` 核心。点「OAuth 授权」直接打开授权页，
   浏览器登录后令牌**自动回填**为该 MCP 的 `Authorization: Bearer <token>` 并持久化（前端轮询 `/oauth-status`）。

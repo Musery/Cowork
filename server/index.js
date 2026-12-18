@@ -110,14 +110,12 @@ app.post("/api/capabilities/:id/oauth", async (req, res) => {
   try { const r = await oauth.start(m); res.json({ ok: true, authorizeUrl: r.authorizeUrl }); }
   catch (e) { res.status(502).json({ error: "发起授权失败：" + e.message }); }
 });
-// 轮询授权结果：成功后把令牌写成该 MCP 的 Authorization: Bearer 并持久化。
-app.get("/api/capabilities/:id/oauth-status", (req, res) => {
-  const id = req.params.id; const st = oauth.status(id);
-  if (st.status === "authorized") {
-    const d = capabilities.load(); const m = d.mcps.find(x => x.id === id);
-    if (m) { m.headers = Object.assign({}, m.headers || {}, { Authorization: "Bearer " + st.accessToken }); m.authMode = "token"; capabilities.save(d); }
-    res.json({ ok: true, status: "authorized" });
-  } else res.json(st);
+// 轮询授权结果：oauth.start 成功后已自动回填并持久化；这里只回状态（authorized/expired/none/pending）。
+app.get("/api/capabilities/:id/oauth-status", (req, res) => { res.json(oauth.status(req.params.id)); });
+// 用已存令牌访问 MCP 的 tools/list，成功即视为"已登录"，返回工具列表。
+app.get("/api/capabilities/:id/tools", async (req, res) => {
+  try { const tools = await oauth.listTools(req.params.id); res.json({ ok: true, logged_in: true, tools }); }
+  catch (e) { res.json({ ok: false, logged_in: false, error: e.message }); }
 });
 
 
@@ -230,4 +228,16 @@ function restoreAutoStart() {
   for (const name of botDirs()) { const c = readCfg(name); if (c && c.autoStart === true) { try { startBot(name); r++; console.log("[auto] 恢复上岗: " + name); } catch (e) {} } }
   if (r) console.log("[auto] 已自动恢复 " + r + " 位员工上岗");
 }
-app.listen(PORT, "127.0.0.1", () => { console.log(META.title + " → http://127.0.0.1:" + PORT); setTimeout(restoreAutoStart, 900); });
+// 刷新令牌后，重写启用该 MCP 的在岗员工 config.toml，使下次上岗使用新令牌。
+function resyncMcpConfigs() {
+  for (const name of botDirs()) {
+    const cfg = readCfg(name) || {}; if (!(cfg.enabledMcps || []).length) continue;
+    const dir = cfg.codexCwd || path.join(ROOT, name); const tomlPath = path.join(dir, ".codex", "config.toml");
+    try { const toml = capabilities.buildMcpToml(cfg.enabledMcps || []); if (toml) { fs.mkdirSync(path.dirname(tomlPath), { recursive: true }); fs.writeFileSync(tomlPath, toml); } } catch (e) {}
+  }
+}
+async function refreshOauth() {
+  try { const n = await oauth.refreshAll(); if (n) { resyncMcpConfigs(); console.log("[oauth] 已自动刷新 " + n + " 个 MCP 令牌并重写员工配置"); } } catch (e) { console.error("[oauth] 刷新失败: " + e.message); }
+}
+const REFRESH_MS = 24 * 60 * 60 * 1000;
+app.listen(PORT, "127.0.0.1", () => { console.log(META.title + " → http://127.0.0.1:" + PORT); setTimeout(restoreAutoStart, 900); setTimeout(refreshOauth, 2000); setInterval(refreshOauth, REFRESH_MS); });
