@@ -6,6 +6,9 @@
 ## [Unreleased]
 
 ### Added
+- **对话上下文自动注入已启用的 MCP**（`lib/bot.js`）：数字员工每轮对话的系统提示带上「已启用 MCP 服务名 + 可用工具清单」，
+  模型据此直接回答“我有哪些 MCP/工具”，不必再去翻 `config.toml`。工具名来自 `/tools` 探测后的本地缓存 `mcp.toolNames`（核心层零网络）。
+- 探测 `tools/list` 成功后缓存工具名到 `mcp.toolNames`，并即时重写**在岗**员工的 `config.toml`（`/tools` 与保存能力后），无需重新上岗即可生效。
 - **MCP OAuth 令牌有效期 + 每日自动刷新**（`server/oauth.js`）：授权时保存 `access_token/refresh_token/expires_at`；
   `validToken()` 在临期(60s)时自动用 refresh_token 换新并落盘；server 启动后及每 24h 调 `refreshAll()` 刷新全部已授权 MCP，并重写在岗员工 config.toml。
 - **MCP 登录状态 + 工具列表**（`server/oauth.js` + 能力库抽屉）：鉴权成功后以 `Authorization` 走 streamable HTTP（initialize→tools/list）拉取
@@ -38,6 +41,7 @@
 - 对话智能上下文注入（`lib/bot.js`）：每轮对话把「身份 + 已登记的定时计划 + 防重复规则」作为系统提示前缀发给模型，让数字员工自知哪些计划已存在，从源头减少重复登记与 `[[SCHEDULE]]` 回显（与持久化去重形成双保险）。
 
 ### Changed
+- `buildMcpToml`：当 MCP 已有 `Authorization` Bearer 头时不再输出 `auth = "oauth"`，避免 Codex 运行时去做（已知有问题的）OAuth 握手，直接用静态令牌。
 - 能力库表单占位符去业务化：MCP ID/名称示例改为通用（`my-mcp` / `示例数据服务`），不再出现具体第三方业务名。
 - 能力库 MCP 表单进一步最简化：删除「无需鉴权」选项（默认令牌/OAuth 二选一）与「环境变量（KEY=VALUE）」框，连带清理无用代码。
 - **修复 MCP OAuth 授权「有提示无窗口」**（`server/index.js`）：`codex mcp login <名字>` 只认全局配置，

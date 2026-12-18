@@ -98,7 +98,7 @@ app.use(express.json({ limit: "2mb" }));
 
 app.get("/api/meta", (_req, res) => res.json(META));
 app.get("/api/capabilities", (_req, res) => res.json(capabilities.load()));
-app.put("/api/capabilities", (req, res) => { capabilities.save({ mcps: req.body.mcps || [], skills: req.body.skills || [] }); res.json({ ok: true }); });
+app.put("/api/capabilities", (req, res) => { capabilities.save({ mcps: req.body.mcps || [], skills: req.body.skills || [] }); resyncMcpConfigs(); res.json({ ok: true }); });
 
 // MCP OAuth 2.1（内置流程）：发现 + 动态注册 + PKCE + 回调换令牌，自动回填 Authorization 头。
 // 自实现原因：codex mcp login 只认全局配置，且对部分 host 的元数据校验存在边界问题；
@@ -114,7 +114,7 @@ app.post("/api/capabilities/:id/oauth", async (req, res) => {
 app.get("/api/capabilities/:id/oauth-status", (req, res) => { res.json(oauth.status(req.params.id)); });
 // 用已存令牌访问 MCP 的 tools/list，成功即视为"已登录"，返回工具列表。
 app.get("/api/capabilities/:id/tools", async (req, res) => {
-  try { const tools = await oauth.listTools(req.params.id); res.json({ ok: true, logged_in: true, tools }); }
+  try { const tools = await oauth.listTools(req.params.id); resyncMcpConfigs(); res.json({ ok: true, logged_in: true, tools }); }
   catch (e) { res.json({ ok: false, logged_in: false, error: e.message }); }
 });
 

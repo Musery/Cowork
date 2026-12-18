@@ -118,11 +118,16 @@ async function listTools(id) {
     await fetch(url, { method: "POST", headers: Object.assign({}, H, { "mcp-session-id": sess }), body: JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" }) }).catch(() => {});
     const tr = await fetch(url, { method: "POST", headers: Object.assign({}, H, { "mcp-session-id": sess }), body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }) });
     if (tr.status === 401) throw new Error("令牌无效，需要重新授权");
-    return parseTools(await tr.text());
+    return cacheTools(id, parseTools(await tr.text()));
   }
   const tr = await fetch(url, { method: "POST", headers: H, body: JSON.stringify({ jsonrpc: "2.0", id: 2, method: "tools/list" }) });
   if (tr.status === 401) throw new Error("令牌无效，需要重新授权");
-  return parseTools(await tr.text());
+  return cacheTools(id, parseTools(await tr.text()));
+}
+// 拉取成功后缓存工具名到 mcp.toolNames（供 bot 注入对话上下文），失败静默。
+function cacheTools(id, tools) {
+  try { const d = capabilities.load(); const m = d.mcps.find(x => x.id === id); if (m) { m.toolNames = (tools || []).map(t => t.name).filter(Boolean); capabilities.save(d); } } catch {}
+  return tools;
 }
 // 兼容 application/json 与 text/event-stream（SSE: data: {...}）两种响应体。
 function parseTools(text) {
