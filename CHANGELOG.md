@@ -6,14 +6,15 @@
 ## [Unreleased]
 
 ### Changed
+- **自学沉淀技能改为员工级隔离**（`lib/capabilities.js` + `lib/bot.js`）：模型自我学习产生的技能原写入全局 `~/.codex/skills`（所有员工共享），现写入本员工 `<codexCwd>/.codex/skills`（实测 Codex 以项目级自动发现并与全局技能合并），实现"谁的技能归谁"。管理台手动新增技能仍为全局（`addSkill` 第三参 `baseDir` 缺省不变）。`<cwd>/.codex` 已在根 `.gitignore`。
 - **管理台按钮文案对齐状态**（`web/src/pages/EmployeeDetail.tsx`）：在岗时按钮显示「离岗」、停止时按钮显示「回岗」；操作提示为「已离岗/已在岗」，状态胶囊仍为「在岗/离岗」。
-### Changed
-### Changed
 
 ### Refactor
 - **统一隐藏标记解析**（`lib/bot.js`）：`extractSchedules` 复用与 SKILL/MEMORY/FILE 同款的 `parseMarkers`/`getAttr`，删除自带的重复正则与内联解析，消除同一逻辑两处实现（经等价性用例验证：新旧解析结果完全一致）。
 
 ### Fixed
+- **员工无法联网调用远程 MCP（"工具/MCP 不可用"根因）**（`lib/engine.js` + `lib/bot.js`）：实测 project 级 `.codex/config.toml` 的 `network_access=true` 受 *trusted repository* 门槛限制，在 `exec` 时不生效（沙箱仍禁网，curl 连内网 MCP 直接 `NET=000`）；MCP 服务器虽被列出却无法访问，表现为工具/MCP 临时不可用。改为：员工启用 MCP 时，`engine.ask` 追加会话标记 `-c sandbox_workspace_write.network_access=true`（不受信任门槛限制，实测 `NET=401` 可连通）。仅对有 MCP 的员工放开，read-only 生成等路径不受影响。
+- **对话注入的 MCP 工具清单被截断为 30 个**（`lib/bot.js`）：`conversationContext` 原 `(toolNames||[]).slice(0,30)`，而实际工具可达 66+，导致模型看不到、也不会调用未注入的工具。改为全量注入并标注总数（仅在超 120 个时截断兜底，避免首轮 prompt 过大）。
 - **手动「离岗」后重启服务又被自动上岗**（`server/index.js`）：`startBot` 会写 `autoStart=true`，但原 `stopBot` 不清除，导致 server 重启时 `restoreAutoStart()` 把已手动下岗的员工重新拉起。现 `stopBot` 同时置 `autoStart=false`，使「离岗」成为显式停止意图、重启后保持离岗。
 - **解雇/重启后员工仍在岗（脱离跟踪的孤儿进程）**（`server/index.js`）：bridge 子进程为 detached 启动，server 崩溃/强杀后子进程存活却不再被 `procs` 跟踪，此时删除目录进程仍在回复、表现为「没删掉/还在岗」。新增 `killOrphans(name)` 按命令行里的 `bridge.cjs + 该员工目录 bridge.json` 精确匹配清理；`stopBot` 删除前调用、`startBot` 启动前调用（防双开重复回复）。删除后若目录仍存在返回 500，前端「解雇失败」可见。
 - **Windows 启动报「ps 不是内部或外部命令」**（`server/index.js`）：上条 `killOrphans` 仅用 `ps`，Windows 无此命令且 `execSync` 默认透传子进程 stderr，导致启动/启停时反复刷错。改为跨平台（Windows 用 `wmic process get ProcessId,CommandLine /format:list`、其余用 `ps`）并统一 `stdio:[ignore,pipe,ignore]`，命令缺失也不再污染控制台。
