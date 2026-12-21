@@ -38,7 +38,7 @@ export default function EmployeeDetail({ name, meta, onReload, onDeleted }: { na
   };
   const toggle = async () => {
     setBusy(true);
-    try { if (st.running) { await api.stop(name); message.success("已下岗"); } else { await api.start(name); message.success("已上岗"); } }
+    try { if (st.running) { await api.stop(name); message.success("已离岗"); } else { await api.start(name); message.success("已在岗"); } }
     catch (e: any) { message.error(e.message); } finally { setBusy(false); setTimeout(() => { load(); onReload(); }, 700); }
   };
   const genSoul = async () => {
@@ -50,7 +50,7 @@ export default function EmployeeDetail({ name, meta, onReload, onDeleted }: { na
     let val = name;
     Modal.confirm({ title: "改名", content: <Input defaultValue={name} onChange={e => (val = e.target.value)} />, onOk: async () => { await api.rename(name, val); onDeleted(); } });
   };
-  const del = async () => { await api.del(name); message.success("已解雇"); onDeleted(); };
+  const del = async () => { try { await api.del(name); message.success("已解雇"); onDeleted(); } catch (e) { message.error("解雇失败：" + ((e as any)?.message || String(e))); } };
   const reset = async () => { await api.reset(name); message.success("上下文已重置，记忆与技能保留"); load(); };
 
   return (
@@ -70,7 +70,7 @@ export default function EmployeeDetail({ name, meta, onReload, onDeleted }: { na
             </div>
           </Space>
           <Space wrap>
-            <Button type={st.running ? "default" : "primary"} danger={st.running} loading={busy} onClick={toggle}>{st.running ? "下岗" : "上岗"}</Button>
+            <Button type={st.running ? "default" : "primary"} danger={st.running} loading={busy} onClick={toggle}>{st.running ? "离岗" : "在岗"}</Button>
             <Button onClick={reset}>重置上下文</Button>
             <Button onClick={doRename}>改名</Button>
             <Popconfirm title="确认解雇？不可撤销" onConfirm={del}><Button danger>解雇</Button></Popconfirm>

@@ -5,6 +5,11 @@
 
 ## [Unreleased]
 
+### Changed
+- **管理台按钮文案对齐状态**（`web/src/pages/EmployeeDetail.tsx`）：运行时按钮「下岗」→「离岗」、停止时「上岗」→「在岗」，与状态胶囊「在岗/离岗」措辞统一（操作提示同步为「已在岗/已离岗」）。
+### Changed
+### Changed
+
 ### Refactor
 - **统一隐藏标记解析**（`lib/bot.js`）：`extractSchedules` 复用与 SKILL/MEMORY/FILE 同款的 `parseMarkers`/`getAttr`，删除自带的重复正则与内联解析，消除同一逻辑两处实现（经等价性用例验证：新旧解析结果完全一致）。
 
