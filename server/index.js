@@ -106,15 +106,31 @@ function startBot(name) {
 // 杀死某员工脱离 server 跟踪的孤儿 bridge 进程（server 曾被强杀/崩溃时 detached 子进程会存活，导致"删了还在回复/重启又出现"）
 function killOrphans(name) {
   const marker = path.join(ROOT, name, "bridge.json");
-  let out = "";
-  try { out = execSync("ps -axww -o pid=,command=", { encoding: "utf8", timeout: 3000 }); } catch { return 0; }
   let n = 0;
-  for (const line of out.split("\n")) {
-    const m = line.trim().match(/^(\d+)\s+(.*)$/); if (!m) continue;
-    const pid = +m[1]; const cmd = m[2];
-    if (pid === process.pid) continue;
-    if (cmd.includes("bridge.cjs") && cmd.includes(marker)) { engine.killTree(pid); n++; }
-  }
+  const attempt = (pid, cmdline) => { if (pid && pid !== process.pid && cmdline.includes("bridge.cjs") && cmdline.includes(marker)) { engine.killTree(pid); n++; } };
+  // 跨平台取「pid + 命令行」快照，统一 stdio:"ignore" 避免命令缺失(如 Windows 无 ps)时污染控制台。
+  try {
+    if (process.platform === "win32") {
+      // wmic /format:list：每条记录间以空行分隔，字段形如 Key=Value，规避 CSV 的列序与命令行内逗号问题
+      const out = execSync("wmic process get ProcessId,CommandLine /format:list", { encoding: "utf8", timeout: 3000, stdio: ["ignore", "pipe", "ignore"] });
+      let cur = {};
+      const flush = () => { if (cur.cmd != null && cur.pid) attempt(cur.pid, cur.cmd); cur = {}; };
+      for (const raw of out.split(/\r?\n/)) {
+        const l = raw.trim();
+        if (!l) { flush(); continue; }
+        const eq = l.indexOf("="); if (eq < 0) continue;
+        const k = l.slice(0, eq), v = l.slice(eq + 1);
+        if (k === "ProcessId") cur.pid = +v; else if (k === "CommandLine") cur.cmd = v;
+      }
+      flush();
+    } else {
+      const out = execSync("ps -axww -o pid=,command=", { encoding: "utf8", timeout: 3000, stdio: ["ignore", "pipe", "ignore"] });
+      for (const line of out.split("\n")) {
+        const m = line.trim().match(/^(\d+)\s+(.*)$/); if (!m) continue;
+        attempt(+m[1], m[2]);
+      }
+    }
+  } catch { return 0; }
   return n;
 }
 function stopBot(name) { const r = procs[name]; if (r && r.status === "running") { engine.killTree(r.pid); r.status = "stopped"; } const killedOrphans = killOrphans(name); try { const c = readCfg(name); if (c && c.autoStart) { c.autoStart = false; writeCfg(name, c); } } catch {} return { ok: true, killedOrphans }; }

@@ -16,6 +16,7 @@
 ### Fixed
 - **手动「离岗」后重启服务又被自动上岗**（`server/index.js`）：`startBot` 会写 `autoStart=true`，但原 `stopBot` 不清除，导致 server 重启时 `restoreAutoStart()` 把已手动下岗的员工重新拉起。现 `stopBot` 同时置 `autoStart=false`，使「离岗」成为显式停止意图、重启后保持离岗。
 - **解雇/重启后员工仍在岗（脱离跟踪的孤儿进程）**（`server/index.js`）：bridge 子进程为 detached 启动，server 崩溃/强杀后子进程存活却不再被 `procs` 跟踪，此时删除目录进程仍在回复、表现为「没删掉/还在岗」。新增 `killOrphans(name)` 按命令行里的 `bridge.cjs + 该员工目录 bridge.json` 精确匹配清理；`stopBot` 删除前调用、`startBot` 启动前调用（防双开重复回复）。删除后若目录仍存在返回 500，前端「解雇失败」可见。
+- **Windows 启动报「ps 不是内部或外部命令」**（`server/index.js`）：上条 `killOrphans` 仅用 `ps`，Windows 无此命令且 `execSync` 默认透传子进程 stderr，导致启动/启停时反复刷错。改为跨平台（Windows 用 `wmic process get ProcessId,CommandLine /format:list`、其余用 `ps`）并统一 `stdio:[ignore,pipe,ignore]`，命令缺失也不再污染控制台。
 - **飞书收到文件/图片不下载**（`lib/channels/feishu.js`）：补上缺失的 `require("fs")`。此前 `downloadResource`/`sendFile` 调用 `fs.*` 触发 `ReferenceError` 被吞掉，导致入站文件静默失败（`node --check` 只查语法、查不出未定义引用，故此前漏过）。
 - **飞书附件下载改为「代码先行 + 路径回灌」**（`lib/channels/feishu.js`）：收到文件/图片/富文本内嵌图片时，先由 `downloadResource` 下载到工作空间 `uploads/`，再把本地绝对路径写进对话告知 Codex；下载失败也回非空中文提示（多指向缺 `im:resource` 读消息资源权限），杜绝「有附件却被静默丢弃」。附件是否下载完全由代码决定，不依赖模型。
 - **员工运行时被沙箱拦截 "app runtime provisioning service is unavailable"**（`lib/engine.js`）：启动内层 Codex 时清理父进程（管理台/harness）注入的嵌套会话环境变量（`CODEX_SESSION_ID/THREAD_ID/TOOL_CALL_ID/INTERNAL_ORIGINATOR_OVERRIDE/PERMISSION_PROFILE/VERSION` 及 PATH 中的 seatbelt `arg0` 沙箱目录），避免内层 Codex 误判自身已处于某 runtime 会话而去连接不可达的 app-runtime 供给服务；鉴权所需的 `HOME`/`~/.codex` 配置保持不变。
