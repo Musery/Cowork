@@ -6,7 +6,7 @@
 ## [Unreleased]
 
 ### Changed
-- **管理台按钮文案对齐状态**（`web/src/pages/EmployeeDetail.tsx`）：运行时按钮「下岗」→「离岗」、停止时「上岗」→「在岗」，与状态胶囊「在岗/离岗」措辞统一（操作提示同步为「已在岗/已离岗」）。
+- **管理台按钮文案对齐状态**（`web/src/pages/EmployeeDetail.tsx`）：在岗时按钮显示「离岗」、停止时按钮显示「回岗」；操作提示为「已离岗/已在岗」，状态胶囊仍为「在岗/离岗」。
 ### Changed
 ### Changed
 

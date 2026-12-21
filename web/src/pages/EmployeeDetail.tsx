@@ -70,7 +70,7 @@ export default function EmployeeDetail({ name, meta, onReload, onDeleted }: { na
             </div>
           </Space>
           <Space wrap>
-            <Button type={st.running ? "default" : "primary"} danger={st.running} loading={busy} onClick={toggle}>{st.running ? "离岗" : "在岗"}</Button>
+            <Button type={st.running ? "default" : "primary"} danger={st.running} loading={busy} onClick={toggle}>{st.running ? "离岗" : "回岗"}</Button>
             <Button onClick={reset}>重置上下文</Button>
             <Button onClick={doRename}>改名</Button>
             <Popconfirm title="确认解雇？不可撤销" onConfirm={del}><Button danger>解雇</Button></Popconfirm>
