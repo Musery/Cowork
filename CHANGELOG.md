@@ -5,10 +5,15 @@
 
 ## [Unreleased]
 
+### Refactor
+- **统一隐藏标记解析**（`lib/bot.js`）：`extractSchedules` 复用与 SKILL/MEMORY/FILE 同款的 `parseMarkers`/`getAttr`，删除自带的重复正则与内联解析，消除同一逻辑两处实现（经等价性用例验证：新旧解析结果完全一致）。
+
 ### Fixed
 - **飞书收到文件/图片不下载**（`lib/channels/feishu.js`）：补上缺失的 `require("fs")`。此前 `downloadResource`/`sendFile` 调用 `fs.*` 触发 `ReferenceError` 被吞掉，导致入站文件静默失败（`node --check` 只查语法、查不出未定义引用，故此前漏过）。
 - **飞书附件下载改为「代码先行 + 路径回灌」**（`lib/channels/feishu.js`）：收到文件/图片/富文本内嵌图片时，先由 `downloadResource` 下载到工作空间 `uploads/`，再把本地绝对路径写进对话告知 Codex；下载失败也回非空中文提示（多指向缺 `im:resource` 读消息资源权限），杜绝「有附件却被静默丢弃」。附件是否下载完全由代码决定，不依赖模型。
 - **员工运行时被沙箱拦截 "app runtime provisioning service is unavailable"**（`lib/engine.js`）：启动内层 Codex 时清理父进程（管理台/harness）注入的嵌套会话环境变量（`CODEX_SESSION_ID/THREAD_ID/TOOL_CALL_ID/INTERNAL_ORIGINATOR_OVERRIDE/PERMISSION_PROFILE/VERSION` 及 PATH 中的 seatbelt `arg0` 沙箱目录），避免内层 Codex 误判自身已处于某 runtime 会话而去连接不可达的 app-runtime 供给服务；鉴权所需的 `HOME`/`~/.codex` 配置保持不变。
+- **定时/接力消息首轮缺少上下文**（`lib/bot.js`）：上下文注入条件原为 `(sid || msg.schedule ? "" : conversationContext())`，因运算符优先级实际把「定时/接力」一并跳过注入，导致该会话首次触发时模型拿不到身份/记忆/MCP 上下文。修正为 `(sid ? "" : conversationContext())`——只要该会话尚无 Codex sid 就注入，续聊靠历史不重复注入。
+- **发文件失败的工作记录 hop 恒为 0**（`lib/bot.js`）：`deliverFiles` 改为透传真实 `hop`，同事接力/定时场景下发文件失败的日志不再失真。
 
 ### Added
 - **启用 MCP 的员工默认放开沙箱网络**（`lib/capabilities.js`）：上岗生成 `.codex/config.toml` 时，若该员工确实启用了 MCP，则自动写入 `[sandbox_workspace_write] network_access = true`，使模型可在 `workspace-write` 沙箱内通过脚本/工具联网取数（此前默认禁网，远程 MCP 与外部 API 调用会被拦）。未启用 MCP 的员工不写此段，保持沙箱默认安全；不改 `sandbox_mode`、不使用 `danger-full-access`。
