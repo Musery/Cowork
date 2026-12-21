@@ -5,6 +5,11 @@
 
 ## [Unreleased]
 
+### Fixed
+- **飞书收到文件/图片不下载**（`lib/channels/feishu.js`）：补上缺失的 `require("fs")`。此前 `downloadResource`/`sendFile` 调用 `fs.*` 触发 `ReferenceError` 被吞掉，导致入站文件静默失败（`node --check` 只查语法、查不出未定义引用，故此前漏过）。
+- **飞书附件下载改为「代码先行 + 路径回灌」**（`lib/channels/feishu.js`）：收到文件/图片/富文本内嵌图片时，先由 `downloadResource` 下载到工作空间 `uploads/`，再把本地绝对路径写进对话告知 Codex；下载失败也回非空中文提示（多指向缺 `im:resource` 读消息资源权限），杜绝「有附件却被静默丢弃」。附件是否下载完全由代码决定，不依赖模型。
+
+
 ### Added
 - **飞书富文本与文件收发**（`lib/channels/feishu.js`）：入站 post/image/file 归一为 Markdown/本地文件（下载到 `codexCwd/uploads/`），出站命中 Markdown 发 interactive 富文本卡片；新增 `sendFile()` 上传并发送文件，缺 `im:resource` 权限时回中文提示。编排层新增 `[[FILE path="…"]]` 标记：模型给出本地路径后由 `lib/bot.js:deliverFiles` 经渠道发出（`base.js` 加 `supportsRich`/`sendFile` 桩，渠道无关）。
 - **工作记录改为 Codex 终端流 UI**（`web/src/components/WorklogChat.tsx` + `styles.css`）：等宽字体、无气泡，`❯ 用户`/`⏺ 助手`，工具调用与思考做成缩进可折叠淡色块，极窄边距并保留自动贴底。
