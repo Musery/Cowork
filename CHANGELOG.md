@@ -10,8 +10,9 @@
 - **飞书附件下载改为「代码先行 + 路径回灌」**（`lib/channels/feishu.js`）：收到文件/图片/富文本内嵌图片时，先由 `downloadResource` 下载到工作空间 `uploads/`，再把本地绝对路径写进对话告知 Codex；下载失败也回非空中文提示（多指向缺 `im:resource` 读消息资源权限），杜绝「有附件却被静默丢弃」。附件是否下载完全由代码决定，不依赖模型。
 - **员工运行时被沙箱拦截 "app runtime provisioning service is unavailable"**（`lib/engine.js`）：启动内层 Codex 时清理父进程（管理台/harness）注入的嵌套会话环境变量（`CODEX_SESSION_ID/THREAD_ID/TOOL_CALL_ID/INTERNAL_ORIGINATOR_OVERRIDE/PERMISSION_PROFILE/VERSION` 及 PATH 中的 seatbelt `arg0` 沙箱目录），避免内层 Codex 误判自身已处于某 runtime 会话而去连接不可达的 app-runtime 供给服务；鉴权所需的 `HOME`/`~/.codex` 配置保持不变。
 
-
 ### Added
+- **启用 MCP 的员工默认放开沙箱网络**（`lib/capabilities.js`）：上岗生成 `.codex/config.toml` 时，若该员工确实启用了 MCP，则自动写入 `[sandbox_workspace_write] network_access = true`，使模型可在 `workspace-write` 沙箱内通过脚本/工具联网取数（此前默认禁网，远程 MCP 与外部 API 调用会被拦）。未启用 MCP 的员工不写此段，保持沙箱默认安全；不改 `sandbox_mode`、不使用 `danger-full-access`。
+
 - **飞书富文本与文件收发**（`lib/channels/feishu.js`）：入站 post/image/file 归一为 Markdown/本地文件（下载到 `codexCwd/uploads/`），出站命中 Markdown 发 interactive 富文本卡片；新增 `sendFile()` 上传并发送文件，缺 `im:resource` 权限时回中文提示。编排层新增 `[[FILE path="…"]]` 标记：模型给出本地路径后由 `lib/bot.js:deliverFiles` 经渠道发出（`base.js` 加 `supportsRich`/`sendFile` 桩，渠道无关）。
 - **工作记录改为 Codex 终端流 UI**（`web/src/components/WorklogChat.tsx` + `styles.css`）：等宽字体、无气泡，`❯ 用户`/`⏺ 助手`，工具调用与思考做成缩进可折叠淡色块，极窄边距并保留自动贴底。
 - **数字员工自我学习（自动沉淀技能与记忆）**：对话中模型发出隐藏标记 SKILL/MEMORY（与 SCHEDULE 同款机制），系统解析并对用户不可见地剥离持久化；技能写入 ~/.codex/skills（Codex 自动发现），记忆写入各员工 memory.jsonl（去重），下一轮对话自动回灌进上下文，形成越用越聪明闭环（lib/bot.js + lib/store.js + server/index.js）。能力库技能列表改为实时扫描，自主创建技能管理台可见；memory.jsonl 已 gitignore。
