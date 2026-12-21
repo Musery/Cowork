@@ -82,6 +82,7 @@ export default function EmployeeDetail({ name, meta, onReload, onDeleted }: { na
         <Tabs items={[
           { key: "profile", label: "岗位档案", children: <ProfileForm form={form} caps={caps} onSave={save} onGenSoul={genSoul} busy={busy} /> },
           { key: "worklog", label: "工作记录", children: <WorklogChat name={name} /> },
+          { key: "skills", label: "技能", children: <SkillsPanel name={name} /> },
           { key: "sched", label: "工作计划", children: <SchedulePanel name={name} schedules={c.schedules || []} onSaved={load} /> },
           { key: "runtime", label: "运行状态", children: <RunLog name={name} running={st.running} /> },
         ]} />
@@ -114,6 +115,29 @@ function ProfileForm({ form, caps, onSave, onGenSoul, busy }: any) {
       </Form.Item>
       <Button type="primary" onClick={onSave}>保存档案</Button>
     </Form>
+  );
+}
+
+// 技能页：展示该员工可发现的技能（本员工自学/手动 + 全局），可点开看完整内容
+function SkillsPanel({ name }: { name: string }) {
+  const { message } = AntApp.useApp();
+  const [rows, setRows] = useState<any[]>([]);
+  const [view, setView] = useState<any | null>(null);
+  const load = async () => { try { const d = await api.employeeSkills(name); setRows(d.skills || []); } catch (e) { message.error("读取技能失败：" + ((e as any)?.message || e)); } };
+  useEffect(() => { load(); }, [name]);
+  if (!rows.length) return <Alert type="info" showIcon message="该员工暂无技能" description="数字员工在对话中自主学习沉淀的技能会出现在这里；也可在「能力库」全局新增。" />;
+  return (
+    <>
+      <Table rowKey="dir" dataSource={rows} pagination={false} locale={{ emptyText: "暂无" }} columns={[
+        { title: "技能", dataIndex: "name", render: (v, r: any) => <a onClick={() => setView(r)}>{v}</a> },
+        { title: "来源", dataIndex: "scope", width: 110, render: (v) => <Tag color={v === "本员工" ? "green" : "blue"}>{v}</Tag> },
+        { title: "说明", dataIndex: "description", ellipsis: true },
+        { title: "操作", width: 90, render: (_, r: any) => <Button size="small" onClick={() => setView(r)}>查看内容</Button> },
+      ]} />
+      <Modal open={!!view} title={"技能内容 · " + (view?.name || "")} footer={<Button onClick={() => setView(null)}>关闭</Button>} width={720} onCancel={() => setView(null)}>
+        <pre style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", fontSize: 13, lineHeight: 1.6, background: "#f6f8fb", padding: 14, borderRadius: 8, maxHeight: "60vh", overflow: "auto" }}>{view?.content || "（无内容）"}</pre>
+      </Modal>
+    </>
   );
 }
 

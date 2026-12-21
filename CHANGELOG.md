@@ -6,6 +6,7 @@
 ## [Unreleased]
 
 ### Changed
+- **自学技能增加取名规范与同类去重**（`lib/bot.js` + `server/index.js`）：`persistLearn` 沉淀技能前先取「本员工+全局」技能清单查重——同名视为迭代覆盖并记日志；近似同类（字符重叠≥0.6）自动加 `_v2/_v3` 后缀避免静默覆盖；全新则新建。`AGENTS.md` 自我学习段补充取名要求（简洁动宾短语、≤12 字、先查同类优先更新而非新建）。
 - **自学沉淀技能改为员工级隔离**（`lib/capabilities.js` + `lib/bot.js`）：模型自我学习产生的技能原写入全局 `~/.codex/skills`（所有员工共享），现写入本员工 `<codexCwd>/.codex/skills`（实测 Codex 以项目级自动发现并与全局技能合并），实现"谁的技能归谁"。管理台手动新增技能仍为全局（`addSkill` 第三参 `baseDir` 缺省不变）。`<cwd>/.codex` 已在根 `.gitignore`。
 - **管理台按钮文案对齐状态**（`web/src/pages/EmployeeDetail.tsx`）：在岗时按钮显示「离岗」、停止时按钮显示「回岗」；操作提示为「已离岗/已在岗」，状态胶囊仍为「在岗/离岗」。
 
@@ -13,6 +14,7 @@
 - **统一隐藏标记解析**（`lib/bot.js`）：`extractSchedules` 复用与 SKILL/MEMORY/FILE 同款的 `parseMarkers`/`getAttr`，删除自带的重复正则与内联解析，消除同一逻辑两处实现（经等价性用例验证：新旧解析结果完全一致）。
 
 ### Fixed
+- **技能"只能看个名字、看不到内容"**（`lib/capabilities.js` + 管理台）：`scanSkills` 原先只读 `name`/`description`，从不返回正文，且自学技能已改存员工 `<codexCwd>/.codex/skills` 后全局扫描根本看不到。现 `scanSkills` 返回 `content` 并支持多来源（本员工 + 全局，员工级覆盖同名）；新增 `GET /api/bots/:name/skills`；员工详情新增「技能」页、能力库技能标签可点开查看完整 `SKILL.md` 内容。
 - **员工无法联网调用远程 MCP（"工具/MCP 不可用"根因）**（`lib/engine.js` + `lib/bot.js`）：实测 project 级 `.codex/config.toml` 的 `network_access=true` 受 *trusted repository* 门槛限制，在 `exec` 时不生效（沙箱仍禁网，curl 连内网 MCP 直接 `NET=000`）；MCP 服务器虽被列出却无法访问，表现为工具/MCP 临时不可用。改为：员工启用 MCP 时，`engine.ask` 追加会话标记 `-c sandbox_workspace_write.network_access=true`（不受信任门槛限制，实测 `NET=401` 可连通）。仅对有 MCP 的员工放开，read-only 生成等路径不受影响。
 - **对话注入的 MCP 工具清单被截断为 30 个**（`lib/bot.js`）：`conversationContext` 原 `(toolNames||[]).slice(0,30)`，而实际工具可达 66+，导致模型看不到、也不会调用未注入的工具。改为全量注入并标注总数（仅在超 120 个时截断兜底，避免首轮 prompt 过大）。
 - **手动「离岗」后重启服务又被自动上岗**（`server/index.js`）：`startBot` 会写 `autoStart=true`，但原 `stopBot` 不清除，导致 server 重启时 `restoreAutoStart()` 把已手动下岗的员工重新拉起。现 `stopBot` 同时置 `autoStart=false`，使「离岗」成为显式停止意图、重启后保持离岗。

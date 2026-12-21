@@ -12,6 +12,7 @@ export default function CapabilityDrawer({ open, onClose }: { open: boolean; onC
   const [editing, setEditing] = useState<Mcp | null>(null);
   const [isNew, setIsNew] = useState(false);
   const [probe, setProbe] = useState<Record<string, Probe>>({});
+  const [viewSkill, setViewSkill] = useState<any | null>(null);
   const [form] = Form.useForm();
   const mode: AuthMode = Form.useWatch("mode", form) || "token";
 
@@ -94,7 +95,7 @@ export default function CapabilityDrawer({ open, onClose }: { open: boolean; onC
         </Space> },
       ]} />
       <Typography.Title level={5} style={{ marginTop: 24 }}>🧩 Skill 技能（全局共享，只读）</Typography.Title>
-      <Space wrap>{(caps.skills || []).map((s: any) => <Tag key={s.id}>{s.name || s.id}</Tag>)}{!(caps.skills || []).length && <Typography.Text type="secondary">暂无 Skill（由 ~/.codex/skills 扫描）</Typography.Text>}</Space>
+      <Space wrap>{(caps.skills || []).map((s: any) => <Tag key={s.id} style={{cursor:"pointer"}} onClick={() => setViewSkill(s)} title="点击查看内容">{s.name || s.id} 🔍</Tag>)}{!(caps.skills || []).length && <Typography.Text type="secondary">暂无 Skill（由 ~/.codex/skills 扫描）</Typography.Text>}</Space>
 
       <Modal open={!!editing} title={isNew ? "新增 MCP" : "编辑 MCP"} onCancel={() => setEditing(null)} onOk={submit} okText="保存" width={520} destroyOnClose>
         <Form form={form} layout="vertical">
@@ -127,6 +128,9 @@ export default function CapabilityDrawer({ open, onClose }: { open: boolean; onC
           )}</Form.Item>
           <Form.Item name="desc" label="说明"><Input placeholder="这个能力做什么" /></Form.Item>
         </Form>
+      </Modal>
+      <Modal open={!!viewSkill} title={"技能内容 · " + (viewSkill?.name || "")} footer={<Button onClick={() => setViewSkill(null)}>关闭</Button>} width={720} onCancel={() => setViewSkill(null)}>
+        <pre style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", fontSize: 13, lineHeight: 1.6, background: "#f6f8fb", padding: 14, borderRadius: 8, maxHeight: "60vh", overflow: "auto" }}>{viewSkill?.content || "（无内容）"}</pre>
       </Modal>
     </Drawer>
   );

@@ -23,6 +23,7 @@ export const api = {
   genSoul: (n: string) => send("/api/bots/" + encodeURIComponent(n) + "/gen-soul", "POST"),
   rename: (n: string, name: string) => send("/api/bots/" + encodeURIComponent(n) + "/rename", "POST", { name }),
   reset: (n: string) => send("/api/bots/" + encodeURIComponent(n) + "/reset", "POST"),
+  employeeSkills: (n: string) => get("/api/bots/" + encodeURIComponent(n) + "/skills"),
   capabilities: () => get("/api/capabilities"),
   saveCapabilities: (c: any) => send("/api/capabilities", "PUT", c),
   oauthLogin: (id: string) => send("/api/capabilities/" + encodeURIComponent(id) + "/oauth", "POST"),

@@ -52,7 +52,8 @@ function buildAgentsMd(name, cfg) {
     '[[SKILL name="简短技能名" desc="一句话说明何时用" body="可复用的步骤要点"]]',
     '- 沉淀记忆（事实/偏好/踩过的坑，简短一条）：',
     '[[MEMORY note="一条经验或事实"]]',
-    '规则：只在确有长期价值时沉淀，宁缺毋滥，勿为同一事重复登记，标记绝不写进给用户看的正文。'
+    '规则：只在确有长期价值时沉淀，宁缺毋滥，勿为同一事重复登记，标记绝不写进给用户看的正文。',
+    '沉淀技能取名要求：name 用简洁动宾短语（如「生成周度销售报表」「校验发票金额」），不超过 12 字、望文生义；沉淀前先回想是否已有同类技能，若有请优先更新其内容而非新建，避免技能库膨胀重复。'
   ].join(String.fromCharCode(10));
   return "# " + name + "\n\n## 岗位\n" + (cfg.role || "（未设岗位）") + "\n\n## 灵魂设定 Soul\n" + (cfg.soul || DEFAULT_SOUL) + "\n\n## 工作约束\n- 删除 / 外发 / 群发 / 不可逆操作前先确认。\n- 输出面向 IM：简洁、纯文本为主。\n- 不臆测、不编造；不确定就说明。" + collab + skillHint + schedNote + learnNote + "\n";
 }
@@ -256,6 +257,8 @@ app.post("/api/bots/:name/reset", (req, res) => {
   } catch (e) { res.status(500).json({ error: e.message }); }
 });
 app.get("/api/skills", (_req, res) => res.json({ skills: capabilities.scanSkills() }));
+// 某员工可发现的技能（本员工 .codex/skills + 全局），含正文，供管理台查看内容/查重
+app.get("/api/bots/:name/skills", (req, res) => { const cfg = readCfg(req.params.name); if (!cfg) return res.status(404).json({ error: "不存在" }); res.json({ skills: capabilities.listSkillsFor(cfg.codexCwd || path.join(ROOT, req.params.name)) }); });
 app.post("/api/skills", (req, res) => { try { capabilities.addSkill(req.body.id, req.body.content); res.json({ ok: true }); } catch (e) { res.status(400).json({ error: e.message }); } });
 app.get("/api/sessions/:sid/turns", (req, res) => res.json(engine.parseSession(req.params.sid)));
 
