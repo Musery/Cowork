@@ -9,6 +9,8 @@
 - **统一隐藏标记解析**（`lib/bot.js`）：`extractSchedules` 复用与 SKILL/MEMORY/FILE 同款的 `parseMarkers`/`getAttr`，删除自带的重复正则与内联解析，消除同一逻辑两处实现（经等价性用例验证：新旧解析结果完全一致）。
 
 ### Fixed
+- **手动「离岗」后重启服务又被自动上岗**（`server/index.js`）：`startBot` 会写 `autoStart=true`，但原 `stopBot` 不清除，导致 server 重启时 `restoreAutoStart()` 把已手动下岗的员工重新拉起。现 `stopBot` 同时置 `autoStart=false`，使「离岗」成为显式停止意图、重启后保持离岗。
+- **解雇/重启后员工仍在岗（脱离跟踪的孤儿进程）**（`server/index.js`）：bridge 子进程为 detached 启动，server 崩溃/强杀后子进程存活却不再被 `procs` 跟踪，此时删除目录进程仍在回复、表现为「没删掉/还在岗」。新增 `killOrphans(name)` 按命令行里的 `bridge.cjs + 该员工目录 bridge.json` 精确匹配清理；`stopBot` 删除前调用、`startBot` 启动前调用（防双开重复回复）。删除后若目录仍存在返回 500，前端「解雇失败」可见。
 - **飞书收到文件/图片不下载**（`lib/channels/feishu.js`）：补上缺失的 `require("fs")`。此前 `downloadResource`/`sendFile` 调用 `fs.*` 触发 `ReferenceError` 被吞掉，导致入站文件静默失败（`node --check` 只查语法、查不出未定义引用，故此前漏过）。
 - **飞书附件下载改为「代码先行 + 路径回灌」**（`lib/channels/feishu.js`）：收到文件/图片/富文本内嵌图片时，先由 `downloadResource` 下载到工作空间 `uploads/`，再把本地绝对路径写进对话告知 Codex；下载失败也回非空中文提示（多指向缺 `im:resource` 读消息资源权限），杜绝「有附件却被静默丢弃」。附件是否下载完全由代码决定，不依赖模型。
 - **员工运行时被沙箱拦截 "app runtime provisioning service is unavailable"**（`lib/engine.js`）：启动内层 Codex 时清理父进程（管理台/harness）注入的嵌套会话环境变量（`CODEX_SESSION_ID/THREAD_ID/TOOL_CALL_ID/INTERNAL_ORIGINATOR_OVERRIDE/PERMISSION_PROFILE/VERSION` 及 PATH 中的 seatbelt `arg0` 沙箱目录），避免内层 Codex 误判自身已处于某 runtime 会话而去连接不可达的 app-runtime 供给服务；鉴权所需的 `HOME`/`~/.codex` 配置保持不变。
@@ -55,7 +57,6 @@
 
 - 对话智能上下文注入（`lib/bot.js`）：每轮对话把「身份 + 已登记的定时计划 + 防重复规则」作为系统提示前缀发给模型，让数字员工自知哪些计划已存在，从源头减少重复登记与 `[[SCHEDULE]]` 回显（与持久化去重形成双保险）。
 
-### Changed
 - **重置上下文明确保留自我学习资产**（`server/index.js` + `lib/bot.js` + 员工详情）：`重置上下文`/`/new` 仅清会话映射、工作记录与待转达，**刻意不动记忆(memory.jsonl) 与 技能(~/.codex/skills)**；代码注释固定该契约，前端提示改为「记忆与技能保留」，避免被误解为清空一切。
 - `buildMcpToml`：当 MCP 已有 `Authorization` Bearer 头时不再输出 `auth = "oauth"`，避免 Codex 运行时去做（已知有问题的）OAuth 握手，直接用静态令牌。
 - 能力库表单占位符去业务化：MCP ID/名称示例改为通用（`my-mcp` / `示例数据服务`），不再出现具体第三方业务名。
@@ -65,7 +66,6 @@
   改为用 `-c` 内联把 `url/auth` 直接喂给 login，并捕获子进程输出：成功才提示去浏览器，失败如实返回错误。
 - **能力库鉴权进一步最简化**：彻底移除「高级」折叠、自定义请求头、Bearer 环境变量、认证页地址、OAuth 登出等可选项。http 型 MCP 仅保留「鉴权方式」三选一（无需 / 令牌 / OAuth）+ 一个令牌粘贴框；不再向 Codex 输出 `bearer_token_env_var`/`env_http_headers`，不再提供登出入口。贯彻「能不配就不配」。
 - **能力库鉴权 UI 简化**（`web/CapabilityDrawer`）：http 型 MCP 改为单一「鉴权方式」下拉（无需鉴权 / 令牌 Token / OAuth 2.1），选「令牌」即出现一个粘贴框，保存时自动拼成 `Authorization: Bearer <token>`；自定义请求头、环境变量类令牌等收纳进「高级」折叠区。移除生僻的 `chatgpt` 鉴权选项。
-### Changed
 - `scripts/cowork.js`：`start` 改为**真正的重启**——启动前自动检测并关闭旧后端（跨平台精确按端口/进程匹配，不误伤其它 node），不再因重复启动叠加多实例或端口占用；`stop` 同步收敛为同一精确杀逻辑（Win 不再 `taskkill /IM node.exe`）。
 
 - `/api/dashboard` 改为**按 history 文件 mtime 增量缓存**（`botHistoryAgg`），未变动的员工不再每次全量解析。

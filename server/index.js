@@ -3,7 +3,7 @@
 const express = require("express");
 const path = require("path");
 const fs = require("fs");
-const { spawn } = require("node:child_process");
+const { spawn, execSync } = require("node:child_process");
 const engine = require("../lib/engine");
 const channels = require("../lib/channels");
 const capabilities = require("../lib/capabilities");
@@ -93,6 +93,7 @@ function startBot(name) {
     else if (fs.existsSync(cfgToml)) { fs.unlinkSync(cfgToml); }
     fs.writeFileSync(path.join(codexDir, "AGENTS.md"), buildAgentsMd(name, cfg));
   } catch (e) { console.error("inject config:", e.message); }
+  killOrphans(name); // 先清理可能残留的孤儿进程，避免同一员工双开、重复回复
   const child = spawn(NODE, [BRIDGE, cfgPath], { cwd: ROOT, detached: process.platform !== "win32", windowsHide: true });
   const rec = { child, pid: child.pid, status: "running", log: [], startedAt: Date.now() };
   procs[name] = rec;
@@ -102,7 +103,21 @@ function startBot(name) {
   try { const c = readCfg(name) || {}; c.autoStart = true; writeCfg(name, c); } catch {}
   return { ok: true, pid: child.pid };
 }
-function stopBot(name) { const r = procs[name]; if (!r || r.status !== "running") return { ok: false, msg: "未在运行" }; engine.killTree(r.pid); r.status = "stopped"; return { ok: true }; }
+// 杀死某员工脱离 server 跟踪的孤儿 bridge 进程（server 曾被强杀/崩溃时 detached 子进程会存活，导致"删了还在回复/重启又出现"）
+function killOrphans(name) {
+  const marker = path.join(ROOT, name, "bridge.json");
+  let out = "";
+  try { out = execSync("ps -axww -o pid=,command=", { encoding: "utf8", timeout: 3000 }); } catch { return 0; }
+  let n = 0;
+  for (const line of out.split("\n")) {
+    const m = line.trim().match(/^(\d+)\s+(.*)$/); if (!m) continue;
+    const pid = +m[1]; const cmd = m[2];
+    if (pid === process.pid) continue;
+    if (cmd.includes("bridge.cjs") && cmd.includes(marker)) { engine.killTree(pid); n++; }
+  }
+  return n;
+}
+function stopBot(name) { const r = procs[name]; if (r && r.status === "running") { engine.killTree(r.pid); r.status = "stopped"; } const killedOrphans = killOrphans(name); try { const c = readCfg(name); if (c && c.autoStart) { c.autoStart = false; writeCfg(name, c); } } catch {} return { ok: true, killedOrphans }; }
 
 const app = express();
 app.use(express.json({ limit: "2mb" }));
@@ -178,8 +193,9 @@ app.patch("/api/bots/:name", (req, res) => {
   res.json({ ok: true });
 });
 app.delete("/api/bots/:name", (req, res) => {
-  const name = req.params.name; stopBot(name);
+  const name = req.params.name; stopBot(name); // stopBot 已 killTree 跟踪进程并清孤儿 + 置 autoStart=false
   fs.rmSync(path.join(ROOT, name), { recursive: true, force: true });
+  if (fs.existsSync(path.join(ROOT, name))) return res.status(500).json({ error: "删除失败：目录仍存在（可能被占用），请先离岗后重试" });
   res.json({ ok: true });
 });
 app.post("/api/bots/:name/:action(start|stop)", (req, res) => {
