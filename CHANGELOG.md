@@ -8,6 +8,7 @@
 ### Fixed
 - **飞书收到文件/图片不下载**（`lib/channels/feishu.js`）：补上缺失的 `require("fs")`。此前 `downloadResource`/`sendFile` 调用 `fs.*` 触发 `ReferenceError` 被吞掉，导致入站文件静默失败（`node --check` 只查语法、查不出未定义引用，故此前漏过）。
 - **飞书附件下载改为「代码先行 + 路径回灌」**（`lib/channels/feishu.js`）：收到文件/图片/富文本内嵌图片时，先由 `downloadResource` 下载到工作空间 `uploads/`，再把本地绝对路径写进对话告知 Codex；下载失败也回非空中文提示（多指向缺 `im:resource` 读消息资源权限），杜绝「有附件却被静默丢弃」。附件是否下载完全由代码决定，不依赖模型。
+- **员工运行时被沙箱拦截 "app runtime provisioning service is unavailable"**（`lib/engine.js`）：启动内层 Codex 时清理父进程（管理台/harness）注入的嵌套会话环境变量（`CODEX_SESSION_ID/THREAD_ID/TOOL_CALL_ID/INTERNAL_ORIGINATOR_OVERRIDE/PERMISSION_PROFILE/VERSION` 及 PATH 中的 seatbelt `arg0` 沙箱目录），避免内层 Codex 误判自身已处于某 runtime 会话而去连接不可达的 app-runtime 供给服务；鉴权所需的 `HOME`/`~/.codex` 配置保持不变。
 
 
 ### Added
