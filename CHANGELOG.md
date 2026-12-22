@@ -6,6 +6,12 @@
 ## [Unreleased]
 
 ### Changed
+- **过程播报改为播报 Codex 真实响应；done 仅在任务完成时出现**（`lib/engine.js` + `lib/bot.js` + `lib/channels/feishu.js`）：
+  `engine.ask` 新增 `onMessage` 回调，启用 `--json` 流式逐条捕获 Codex 的非思考正文（`item.completed` 的 `agent_message`，跳过 `reasoning` 思考）；
+  `bot` 把每一条这样的响应（剔除隐藏标记后）实时播报给用户并记入工作日志(type:progress)，不再只播报一次后静默；
+  最终答复若与最近一次流式内容重合则去重不重复发送；✅DONE 严格只在任务成功完成时触发，
+  被 `/stop`/超时中断或处理异常改走新 `abort` 反应（撤下 🤔、不标记 ✅）并提示「⚠️ 本次任务已中断/异常中断」。
+  飞书新增 `abortEmoji`(默认 STOP) 与 `react("abort")`；`canReact` 上提以让异常分支也能撤表情。
 - **分身委派增加"过程播报"，✅ 严格延后到最终答复**（`lib/bot.js`）：此前一次对话只在开头发一条占位、随后静默直到最终回复，且让人误以为已 done。现在委派链路会在关键节点主动播报（均为对用户可见的总结性信息，并记入工作日志 type:progress）：A 的过程说明 → 「🔄 正在请同事X协助」→「📥 X 已完成反馈：<结果摘要>」→「🧩 正在汇总…」→ 最终答复。✅ 表情只在最终答复发出后才触发（start/end 时序不变），过程中不再提前"已完成"。
 - **协作机制重构：群内 @ 接力 → 分身委派**（`lib/bot.js` + `server/index.js` + `lib/store.js` + `bridge.cjs`）：
   彻底移除"回复里写 @同事名 → 老板确认 → 转达对方收件箱 → 同群再回复"的接力链路（该链路靠 hop/确认词/道别词勉强防循环，仍易出现两个机器人群内互聊的死循环）。
