@@ -29,7 +29,6 @@ const platform = CFG.platform || "feishu";
   const channel = new Cls(CFG);
   const bot = createBot({ channel, cfg: CFG, storeDir: botDir, myName: path.basename(botDir) });
   bot.start();
-  bot.startRelay();
   bot.startScheduler();
   console.log("[bridge] 已启动 " + path.basename(botDir) + " | 平台=" + Cls.label + " | 工作目录=" + CFG.codexCwd + " | 白名单=" + ((CFG.allowedUsers || CFG.allowedOpenIds || []).length || 0) + "人(0=拒绝所有)");
 })();

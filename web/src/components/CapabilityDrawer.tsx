@@ -47,6 +47,7 @@ export default function CapabilityDrawer({ open, onClose }: { open: boolean; onC
     await saveAll({ ...caps, mcps }); message.success("已保存能力"); setEditing(null);
   };
   const remove = async (id: string) => { await saveAll({ ...caps, mcps: caps.mcps.filter(x => x.id !== id) }); message.success("已删除"); };
+  const removeSkill = async (id: string) => { try { await api.deleteGlobalSkill(id); message.success("已删除技能：" + id); load(); } catch (e) { message.error("删除失败：" + ((e as any)?.message || e)); } };
 
   const doOauth = async (id: string) => {
     try {
@@ -94,8 +95,8 @@ export default function CapabilityDrawer({ open, onClose }: { open: boolean; onC
           <Popconfirm title="删除？" onConfirm={() => remove(r.id)}><Button size="small" danger>删除</Button></Popconfirm>
         </Space> },
       ]} />
-      <Typography.Title level={5} style={{ marginTop: 24 }}>🧩 Skill 技能（全局共享，只读）</Typography.Title>
-      <Space wrap>{(caps.skills || []).map((s: any) => <Tag key={s.id} style={{cursor:"pointer"}} onClick={() => setViewSkill(s)} title="点击查看内容">{s.name || s.id} 🔍</Tag>)}{!(caps.skills || []).length && <Typography.Text type="secondary">暂无 Skill（由 ~/.codex/skills 扫描）</Typography.Text>}</Space>
+      <Typography.Title level={5} style={{ marginTop: 24 }}>🧩 Skill 技能（全局共享 · 删除影响所有员工）</Typography.Title>
+      <Space wrap>{(caps.skills || []).map((s: any) => <Tag key={s.id} style={{cursor:"pointer"}} onClick={() => setViewSkill(s)} title="点击查看内容">{s.name || s.id} 🔍<Popconfirm title={"删除全局技能「" + (s.name||s.id) + "」？"} description="全局技能被所有数字员工共享，删除后全员不可用，确认？" okText="确认删除" okButtonProps={{danger:true}} cancelText="取消" onConfirm={() => removeSkill(s.id)}><span style={{marginLeft:6,color:"#ff4d4f"}} onClick={(e)=>e.stopPropagation()}>✕</span></Popconfirm></Tag>)}{!(caps.skills || []).length && <Typography.Text type="secondary">暂无 Skill（由 ~/.codex/skills 扫描）</Typography.Text>}</Space>
 
       <Modal open={!!editing} title={isNew ? "新增 MCP" : "编辑 MCP"} onCancel={() => setEditing(null)} onOk={submit} okText="保存" width={520} destroyOnClose>
         <Form form={form} layout="vertical">

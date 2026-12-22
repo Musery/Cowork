@@ -17,7 +17,6 @@ export default function EmployeeDetail({ name, meta, onReload, onDeleted }: { na
       role: d.cfg.role, department: d.cfg.department, model: d.cfg.model, sandbox: d.cfg.sandbox || "workspace-write",
       reasoningEffort: d.cfg.reasoningEffort || "low", appId: d.cfg.appId, appSecret: d.cfg.appSecret, soul: d.cfg.soul,
       allowedUsers: (d.cfg.allowedUsers || []).join(", "), enabledMcps: d.cfg.enabledMcps || [], enabledSkills: d.cfg.enabledSkills || [],
-      relayConfirm: (d.cfg.relayConfirm || []).join(", "), relayCancel: (d.cfg.relayCancel || []).join(", "),
     });
   }, [name, form]);
 
@@ -31,9 +30,7 @@ export default function EmployeeDetail({ name, meta, onReload, onDeleted }: { na
   const save = async () => {
     const v = await form.validateFields();
     const allowedUsers = String(v.allowedUsers || "").split(",").map((s: string) => s.trim()).filter(Boolean);
-    const relayConfirm = String(v.relayConfirm || "").split(",").map((x: string) => x.trim()).filter(Boolean);
-    const relayCancel = String(v.relayCancel || "").split(",").map((x: string) => x.trim()).filter(Boolean);
-    await api.patch(name, { role: v.role, department: v.department, model: v.model, sandbox: v.sandbox, reasoningEffort: v.reasoningEffort, appId: v.appId, appSecret: v.appSecret, soul: v.soul, allowedUsers, relayConfirm, relayCancel, enabledMcps: v.enabledMcps, enabledSkills: v.enabledSkills });
+    await api.patch(name, { role: v.role, department: v.department, model: v.model, sandbox: v.sandbox, reasoningEffort: v.reasoningEffort, appId: v.appId, appSecret: v.appSecret, soul: v.soul, allowedUsers, enabledMcps: v.enabledMcps, enabledSkills: v.enabledSkills });
     message.success("档案已保存"); load(); onReload();
   };
   const toggle = async () => {
@@ -106,8 +103,6 @@ function ProfileForm({ form, caps, onSave, onGenSoul, busy }: any) {
         <Select options={[{ value: "low", label: "low · 快速不发散（默认）" }, { value: "medium", label: "medium · 均衡" }, { value: "high", label: "high · 深度思考" }]} />
       </Form.Item>
       <Form.Item name="allowedUsers" label="授权用户 ID（逗号分隔；留空＝拒绝所有人；* ＝全员）"><Input placeholder="用户ID_1, 用户ID_2" /></Form.Item>
-      <Form.Item name="relayConfirm" label="协作确认词（逗号分隔，留空用默认：同意,确认,可以…）"><Input placeholder="同意, 确认, 可以" /></Form.Item>
-      <Form.Item name="relayCancel" label="协作取消词（逗号分隔，留空用默认：取消,不用,驳回…）"><Input placeholder="取消, 不用, 驳回" /></Form.Item>
       <Form.Item name="enabledMcps" label="启用能力（MCP）"><Select mode="multiple" placeholder="从能力库选择" options={caps.mcps.map((m: any) => ({ value: m.id, label: m.label || m.id }))} /></Form.Item>
       <Form.Item name="enabledSkills" label="建议技能（Skill）"><Select mode="multiple" placeholder="选择技能" options={(caps.skills || []).map((s: any) => ({ value: s.id, label: s.name || s.id }))} /></Form.Item>
       <Form.Item name="soul" label={<Space>灵魂设定 Soul <Button size="small" type="link" onClick={onGenSoul} disabled={busy}>✨ AI 生成草案</Button></Space>}>
@@ -125,14 +120,30 @@ function SkillsPanel({ name }: { name: string }) {
   const [view, setView] = useState<any | null>(null);
   const load = async () => { try { const d = await api.employeeSkills(name); setRows(d.skills || []); } catch (e) { message.error("读取技能失败：" + ((e as any)?.message || e)); } };
   useEffect(() => { load(); }, [name]);
+  const del = async (r: any) => {
+    try {
+      if (r.scope === "全局") await api.deleteGlobalSkill(r.id); else await api.deleteEmployeeSkill(name, r.id);
+      message.success("已删除技能：" + (r.name || r.id)); load();
+    } catch (e) { message.error("删除失败：" + ((e as any)?.message || e)); }
+  };
   if (!rows.length) return <Alert type="info" showIcon message="该员工暂无技能" description="数字员工在对话中自主学习沉淀的技能会出现在这里；也可在「能力库」全局新增。" />;
   return (
     <>
+      <Alert type="warning" showIcon style={{ marginBottom: 10 }} message="删除不可撤销" description="「本员工」技能删除仅影响该员工；「全局」技能被所有数字员工共享，删除会影响整个团队，请谨慎。" />
       <Table rowKey="dir" dataSource={rows} pagination={false} locale={{ emptyText: "暂无" }} columns={[
         { title: "技能", dataIndex: "name", render: (v, r: any) => <a onClick={() => setView(r)}>{v}</a> },
         { title: "来源", dataIndex: "scope", width: 110, render: (v) => <Tag color={v === "本员工" ? "green" : "blue"}>{v}</Tag> },
         { title: "说明", dataIndex: "description", ellipsis: true },
-        { title: "操作", width: 90, render: (_, r: any) => <Button size="small" onClick={() => setView(r)}>查看内容</Button> },
+        { title: "操作", width: 160, render: (_, r: any) => <Space>
+          <Button size="small" onClick={() => setView(r)}>查看内容</Button>
+          <Popconfirm
+            title={"删除技能「" + (r.name || r.id) + "」？"}
+            description={r.scope === "全局" ? "该技能为全局共享，删除后所有员工都不可用，确认？" : "删除后该员工不再拥有此技能，不可恢复。"}
+            okText="确认删除" okButtonProps={{ danger: true }} cancelText="取消"
+            onConfirm={() => del(r)}>
+            <Button size="small" danger>删除</Button>
+          </Popconfirm>
+        </Space> },
       ]} />
       <Modal open={!!view} title={"技能内容 · " + (view?.name || "")} footer={<Button onClick={() => setView(null)}>关闭</Button>} width={720} onCancel={() => setView(null)}>
         <pre style={{ whiteSpace: "pre-wrap", wordBreak: "break-word", fontSize: 13, lineHeight: 1.6, background: "#f6f8fb", padding: 14, borderRadius: 8, maxHeight: "60vh", overflow: "auto" }}>{view?.content || "（无内容）"}</pre>

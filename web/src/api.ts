@@ -24,6 +24,8 @@ export const api = {
   rename: (n: string, name: string) => send("/api/bots/" + encodeURIComponent(n) + "/rename", "POST", { name }),
   reset: (n: string) => send("/api/bots/" + encodeURIComponent(n) + "/reset", "POST"),
   employeeSkills: (n: string) => get("/api/bots/" + encodeURIComponent(n) + "/skills"),
+  deleteGlobalSkill: (id: string) => send("/api/skills?id=" + encodeURIComponent(id), "DELETE"),
+  deleteEmployeeSkill: (n: string, id: string) => send("/api/bots/" + encodeURIComponent(n) + "/skills/" + encodeURIComponent(id), "DELETE"),
   capabilities: () => get("/api/capabilities"),
   saveCapabilities: (c: any) => send("/api/capabilities", "PUT", c),
   oauthLogin: (id: string) => send("/api/capabilities/" + encodeURIComponent(id) + "/oauth", "POST"),

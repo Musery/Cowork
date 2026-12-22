@@ -42,7 +42,7 @@ function buildAgentsMd(name, cfg) {
   const peerLine = peers.length ? ("你的同事有：" + peers.join("、") + "。") : "（当前团队暂无其他同事）";
   const skillHint = (cfg.enabledSkills && cfg.enabledSkills.length) ? ("\n\n## 建议技能\n优先使用这些技能完成任务：" + cfg.enabledSkills.join("、") + "。") : "";
   const schedNote = "\n\n## 定时任务能力\n当用户希望你定期/定时做某事（如\"每天9点提醒我…\"、\"每周一汇总…\"），在回复末尾另起一行附加登记标记（用户看不到，系统会自动登记）：\n[[SCHEDULE name=\"任务名\" cron=\"分 时 日 月 周\" prompt=\"到点执行的指令\"]]\ncron 例：每天9点=0 9 * * *，工作日9点=0 9 * * 1-5，每小时=0 * * * *，每周一9点=0 9 * * 1。登记后简短告知已设置即可，不要复述标记。";
-  const collab = "\n\n## 协作规范\n- 你与其他数字员工同处一个群。" + peerLine + "\n- **优先独立完成任务**：能自己查、自己算、自己交付的，绝不轻易 @ 其他同事；@ 同事是最后手段，不是默认动作。\n- **确需协助先请示老板**：若确实需要其他同事配合，在回复里写 @同事名 即可；系统会自动向老板发起确认，老板回复「同意」后才会真正转达给该同事，未经老板同意不会打扰对方。因此不要动辄 @ 同事，优先自己完成。\n- **禁止无谓往返**：与同事的对话若只是寒暄、致谢、确认收到或道别（如\"收到\"\"谢谢\"\"拜拜\"\"不客气\"），直接结束，不要再 @ 对方，避免循环沟通。\n- 严禁绕过群、私下用 Codex/工具直接联系其他员工或向其它会话发消息。\n- 你只处理「当前会话被 @ 或无 @ 的群消息」，回复只发回当前会话。";
+  const collab = "\n\n## 协作规范（分身委派）\n- 你与其他数字员工同属一个团队。" + peerLine + "\n- **优先独立完成任务**：能自己查、自己算、自己交付的，绝不轻易动用其他同事。\n- **确需同事协助用分身委派**：当某项工作更适合某位同事的专业能力时，在回复中另起一行输出隐藏委派标记（用户看不到，系统会自动执行）：`[[CALL target=\"同事名\" task=\"交给对方完成的具体任务与所需上下文\"]]`。系统会临时创建该同事的「分身」，带上他/她的全部档案（岗位、灵魂、MCP、技能、记忆）在后台完成，结果回传给你，由你整合后再答复用户。\n- **不要要求老板确认，也不要在正文写 @同事名**：委派是私有的，不打扰对方机器人本体，也不会形成群内互相 @ 的循环。\n- **一次可委派多位、或对同一位多次**（系统限每轮最多往返若干次以防死循环）；若分身反馈还需第三人协助，请你自行决定是否再委派第三人（分身不能直接调用分身，必须由你统一编排）。\n- **分身会把它学到的经验/记忆归并到该同事本人**，下次他/她更聪明；你只把最终结论发回当前会话，不透露委派标记本身。";
   const learnNote = [
     '',
     '',
@@ -260,6 +260,10 @@ app.get("/api/skills", (_req, res) => res.json({ skills: capabilities.scanSkills
 // 某员工可发现的技能（本员工 .codex/skills + 全局），含正文，供管理台查看内容/查重
 app.get("/api/bots/:name/skills", (req, res) => { const cfg = readCfg(req.params.name); if (!cfg) return res.status(404).json({ error: "不存在" }); res.json({ skills: capabilities.listSkillsFor(cfg.codexCwd || path.join(ROOT, req.params.name)) }); });
 app.post("/api/skills", (req, res) => { try { capabilities.addSkill(req.body.id, req.body.content); res.json({ ok: true }); } catch (e) { res.status(400).json({ error: e.message }); } });
+// 删除全局技能（全员共享，谨慎）；body: {id}
+app.delete("/api/skills", (req, res) => { const id = req.query.id || (req.body && req.body.id); const ok = capabilities.removeSkill(id); res.json(ok ? { ok: true } : { error: "删除失败：技能不存在或 id 非法" }); });
+// 删除某员工的自学/项目级技能；仅作用于本员工 .codex/skills
+app.delete("/api/bots/:name/skills/:id", (req, res) => { const cfg = readCfg(req.params.name); if (!cfg) return res.status(404).json({ error: "不存在" }); const ok = capabilities.removeSkill(req.params.id, path.join(cfg.codexCwd || path.join(ROOT, req.params.name), ".codex", "skills")); res.json(ok ? { ok: true } : { error: "删除失败：技能不存在、非法或不属于本员工" }); });
 app.get("/api/sessions/:sid/turns", (req, res) => res.json(engine.parseSession(req.params.sid)));
 
 // 统一错误处理：任何路由抛错都返回 JSON，而非崩溃/HTML
