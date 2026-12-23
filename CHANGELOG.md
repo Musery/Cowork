@@ -31,6 +31,7 @@
 
 ### Fixed
 - **管理台「工作记录」不渲染 Markdown**（新增 `web/src/components/md.tsx` + `WorklogChat.tsx` + `styles.css`）：早前改成 Codex 终端流时助手正文按纯文本渲染，导致 `#`/`**`/代码块/列表等原样显示、看不到格式。现加一个零依赖的轻量 Markdown 渲染（标题/加粗/斜体/行内码/代码块/链接/列表/引用/分隔线），仅用于助手正文，深色终端主题适配；用 React 节点拼接，天然防 HTML 注入。
+- **飞书回复的 Markdown 不渲染格式**（`lib/channels/feishu.js`）：出站命中 Markdown 原走 Card 1.0 `markdown` 组件，对标题/列表支持有限，符号原样显示。改用 `post` 富文本 + `md` 标签（飞书按 CommonMark+GFM 渲染），标题/列表/代码块/链接/引用可正常显示。已知限制：`post` 的 `md` 不支持 GFM 管道表格，会退化为纯文本。
 - **技能支持删除且带权限提示**（`lib/capabilities.js` + `server/index.js` + 管理台）：新增 `removeSkill` 与 `DELETE /api/skills`（全局技能）、`DELETE /api/bots/:name/skills/:id`（本员工技能）；前端员工「技能」页与能力库全局技能均可删除，删除前有 Popconfirm 二次确认，并明确提示"全局技能被所有员工共享、删除影响整个团队"，防误删。
 - **技能"只能看个名字、看不到内容"**（`lib/capabilities.js` + 管理台）：`scanSkills` 原先只读 `name`/`description`，从不返回正文，且自学技能已改存员工 `<codexCwd>/.codex/skills` 后全局扫描根本看不到。现 `scanSkills` 返回 `content` 并支持多来源（本员工 + 全局，员工级覆盖同名）；新增 `GET /api/bots/:name/skills`；员工详情新增「技能」页、能力库技能标签可点开查看完整 `SKILL.md` 内容。
 - **员工无法联网调用远程 MCP（"工具/MCP 不可用"根因）**（`lib/engine.js` + `lib/bot.js`）：实测 project 级 `.codex/config.toml` 的 `network_access=true` 受 *trusted repository* 门槛限制，在 `exec` 时不生效（沙箱仍禁网，curl 连内网 MCP 直接 `NET=000`）；MCP 服务器虽被列出却无法访问，表现为工具/MCP 临时不可用。改为：员工启用 MCP 时，`engine.ask` 追加会话标记 `-c sandbox_workspace_write.network_access=true`（不受信任门槛限制，实测 `NET=401` 可连通）。仅对有 MCP 的员工放开，read-only 生成等路径不受影响。
@@ -47,7 +48,7 @@
 ### Added
 - **启用 MCP 的员工默认放开沙箱网络**（`lib/capabilities.js`）：上岗生成 `.codex/config.toml` 时，若该员工确实启用了 MCP，则自动写入 `[sandbox_workspace_write] network_access = true`，使模型可在 `workspace-write` 沙箱内通过脚本/工具联网取数（此前默认禁网，远程 MCP 与外部 API 调用会被拦）。未启用 MCP 的员工不写此段，保持沙箱默认安全；不改 `sandbox_mode`、不使用 `danger-full-access`。
 
-- **飞书富文本与文件收发**（`lib/channels/feishu.js`）：入站 post/image/file 归一为 Markdown/本地文件（下载到 `codexCwd/uploads/`），出站命中 Markdown 发 interactive 富文本卡片；新增 `sendFile()` 上传并发送文件，缺 `im:resource` 权限时回中文提示。编排层新增 `[[FILE path="…"]]` 标记：模型给出本地路径后由 `lib/bot.js:deliverFiles` 经渠道发出（`base.js` 加 `supportsRich`/`sendFile` 桩，渠道无关）。
+- **飞书富文本与文件收发**（`lib/channels/feishu.js`）：入站 post/image/file 归一为 Markdown/本地文件（下载到 `codexCwd/uploads/`），以 post 富文本消息渲染；新增 `sendFile()` 上传并发送文件，缺 `im:resource` 权限时回中文提示。编排层新增 `[[FILE path="…"]]` 标记：模型给出本地路径后由 `lib/bot.js:deliverFiles` 经渠道发出（`base.js` 加 `supportsRich`/`sendFile` 桩，渠道无关）。
 - **工作记录改为 Codex 终端流 UI**（`web/src/components/WorklogChat.tsx` + `styles.css`）：等宽字体、无气泡，`❯ 用户`/`⏺ 助手`，工具调用与思考做成缩进可折叠淡色块，极窄边距并保留自动贴底。
 - **数字员工自我学习（自动沉淀技能与记忆）**：对话中模型发出隐藏标记 SKILL/MEMORY（与 SCHEDULE 同款机制），系统解析并对用户不可见地剥离持久化；技能写入 ~/.codex/skills（Codex 自动发现），记忆写入各员工 memory.jsonl（去重），下一轮对话自动回灌进上下文，形成越用越聪明闭环（lib/bot.js + lib/store.js + server/index.js）。能力库技能列表改为实时扫描，自主创建技能管理台可见；memory.jsonl 已 gitignore。
 - **对话上下文自动注入已启用的 MCP**（`lib/bot.js`）：数字员工每轮对话的系统提示带上「已启用 MCP 服务名 + 可用工具清单」，
