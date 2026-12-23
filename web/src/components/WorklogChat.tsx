@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
 import type { Turn, WorklogSession } from "../types";
+import Markdown from "./md";
 
 // 仿 Codex 终端：等宽、无气泡，❯ 用户 / ⏺ 助手，工具与思考做成缩进可折叠淡色块
 function TurnView({ x }: { x: Turn }) {
@@ -15,7 +16,7 @@ function TurnView({ x }: { x: Turn }) {
     return (
       <div className="tl tl-assistant">
         <span className="tl-mark">⏺</span>
-        <span className="tl-text">{x.text}</span>
+        <span className="tl-text md-host"><Markdown text={x.text || ""} /></span>
       </div>
     );
   if (x.role === "reasoning")

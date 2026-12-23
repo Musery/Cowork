@@ -30,6 +30,7 @@
 - **统一隐藏标记解析**（`lib/bot.js`）：`extractSchedules` 复用与 SKILL/MEMORY/FILE 同款的 `parseMarkers`/`getAttr`，删除自带的重复正则与内联解析，消除同一逻辑两处实现（经等价性用例验证：新旧解析结果完全一致）。
 
 ### Fixed
+- **管理台「工作记录」不渲染 Markdown**（新增 `web/src/components/md.tsx` + `WorklogChat.tsx` + `styles.css`）：早前改成 Codex 终端流时助手正文按纯文本渲染，导致 `#`/`**`/代码块/列表等原样显示、看不到格式。现加一个零依赖的轻量 Markdown 渲染（标题/加粗/斜体/行内码/代码块/链接/列表/引用/分隔线），仅用于助手正文，深色终端主题适配；用 React 节点拼接，天然防 HTML 注入。
 - **技能支持删除且带权限提示**（`lib/capabilities.js` + `server/index.js` + 管理台）：新增 `removeSkill` 与 `DELETE /api/skills`（全局技能）、`DELETE /api/bots/:name/skills/:id`（本员工技能）；前端员工「技能」页与能力库全局技能均可删除，删除前有 Popconfirm 二次确认，并明确提示"全局技能被所有员工共享、删除影响整个团队"，防误删。
 - **技能"只能看个名字、看不到内容"**（`lib/capabilities.js` + 管理台）：`scanSkills` 原先只读 `name`/`description`，从不返回正文，且自学技能已改存员工 `<codexCwd>/.codex/skills` 后全局扫描根本看不到。现 `scanSkills` 返回 `content` 并支持多来源（本员工 + 全局，员工级覆盖同名）；新增 `GET /api/bots/:name/skills`；员工详情新增「技能」页、能力库技能标签可点开查看完整 `SKILL.md` 内容。
 - **员工无法联网调用远程 MCP（"工具/MCP 不可用"根因）**（`lib/engine.js` + `lib/bot.js`）：实测 project 级 `.codex/config.toml` 的 `network_access=true` 受 *trusted repository* 门槛限制，在 `exec` 时不生效（沙箱仍禁网，curl 连内网 MCP 直接 `NET=000`）；MCP 服务器虽被列出却无法访问，表现为工具/MCP 临时不可用。改为：员工启用 MCP 时，`engine.ask` 追加会话标记 `-c sandbox_workspace_write.network_access=true`（不受信任门槛限制，实测 `NET=401` 可连通）。仅对有 MCP 的员工放开，read-only 生成等路径不受影响。
