@@ -6,6 +6,11 @@
 ## [Unreleased]
 
 ### Changed
+- **新消息可实时注入正在执行的那一轮（steer）**（新增 `lib/appserver.js` + `lib/engine.js` + `lib/bot.js`）：
+  员工执行一条消息的过程中若再来新消息，不再排队干等，而是注入到当前正在进行的活动轮次（Codex app-server 的 `turn/steer`，实测生效）。
+  实现为新增一个可选的 app-server 会话载体：`engine.beginTurn` 以 stdio JSON-RPC 驱动 `codex app-server`（复用 `childEnv` 剥离 harness 变量，MCP 联网经 `thread/start.config` 生效）；
+  bot 主对话轮次切到该载体，同一 `chatId` 复用会话（可连续多轮），新消息走 `steer`，`/stop` 走 `turn/interrupt`（异常/中断仍提示且不提前打 ✅），`/new` 销毁会话，另有 10 分钟空闲回收避免进程堆积。
+  **分层不变、零新增依赖、exec 仍为自动兜底**：app-server 起不来或出错即回退原有一次性 `codex exec`；分身委派与只读生成仍走 exec，不受影响。threadId 内嵌于 rollout 文件名，`parseSession`/工作记录照常可读。
 - **过程播报改为播报 Codex 真实响应；done 仅在任务完成时出现**（`lib/engine.js` + `lib/bot.js` + `lib/channels/feishu.js`）：
   `engine.ask` 新增 `onMessage` 回调，启用 `--json` 流式逐条捕获 Codex 的非思考正文（`item.completed` 的 `agent_message`，跳过 `reasoning` 思考）；
   `bot` 把每一条这样的响应（剔除隐藏标记后）实时播报给用户并记入工作日志(type:progress)，不再只播报一次后静默；
