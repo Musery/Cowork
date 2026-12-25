@@ -30,6 +30,7 @@
 - **统一隐藏标记解析**（`lib/bot.js`）：`extractSchedules` 复用与 SKILL/MEMORY/FILE 同款的 `parseMarkers`/`getAttr`，删除自带的重复正则与内联解析，消除同一逻辑两处实现（经等价性用例验证：新旧解析结果完全一致）。
 
 ### Fixed
+- **飞书发文件不自动下载 / 附件被静默丢弃**（`lib/channels/feishu.js`）：加固入站附件处理——`downloadResource` 失败时打出飞书返回的 `code/msg`（并识别 HTTP 200 但 body 为 JSON 错误的情况，常见于缺 `im:resource` 权限），成功后打日志；`buildText` 对 file/image/audio/media 及未知类型均返回非空文本，杜绝"发了文件机器人毫无反应"（旧逻辑下载失败返回空串→整条被丢）；`normalize` 增加入站 `message_type` 诊断日志。
 - **管理台「工作记录」不渲染 Markdown**（新增 `web/src/components/md.tsx` + `WorklogChat.tsx` + `styles.css`）：早前改成 Codex 终端流时助手正文按纯文本渲染，导致 `#`/`**`/代码块/列表等原样显示、看不到格式。现加一个零依赖的轻量 Markdown 渲染（标题/加粗/斜体/行内码/代码块/链接/列表/引用/分隔线），仅用于助手正文，深色终端主题适配；用 React 节点拼接，天然防 HTML 注入。
 - **飞书回复的 Markdown 不渲染格式**（`lib/channels/feishu.js`）：出站命中 Markdown 原走 Card 1.0 `markdown` 组件，对标题/列表支持有限，符号原样显示。改用 `post` 富文本 + `md` 标签（飞书按 CommonMark+GFM 渲染），标题/列表/代码块/链接/引用可正常显示。已知限制：`post` 的 `md` 不支持 GFM 管道表格，会退化为纯文本。
 - **技能支持删除且带权限提示**（`lib/capabilities.js` + `server/index.js` + 管理台）：新增 `removeSkill` 与 `DELETE /api/skills`（全局技能）、`DELETE /api/bots/:name/skills/:id`（本员工技能）；前端员工「技能」页与能力库全局技能均可删除，删除前有 Popconfirm 二次确认，并明确提示"全局技能被所有员工共享、删除影响整个团队"，防误删。
